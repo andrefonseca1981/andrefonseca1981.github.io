@@ -1,0 +1,289 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Onda Senoidal Progressiva</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: bancada de laboratório — canvas grande da corda no topo, gráfico y×t ao lado do painel de controles, roteiro de aula embaixo */
+:root{
+  --bg:#f3f7f2; --panel:#ffffff; --ink:#14261a; --muted:#56705d; --line:#d3e2d5;
+  --green:#1c8730; --lime:#3ad716; --red:#cc0011; --wave:#1c8730; --grid:#e3ece4; --amber:#c77700;
+  --display:"Saira","Arial Narrow",sans-serif; --body:"IBM Plex Sans","Segoe UI",Arial,sans-serif; --mono:"IBM Plex Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1712; --panel:#15211a; --ink:#e4efe6; --muted:#9db6a3; --line:#2a3d30;
+  --green:#4cc160; --lime:#7cf05c; --red:#ff5a63; --wave:#5fd673; --grid:#1d2c22; --amber:#f2a93b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1712; --panel:#15211a; --ink:#e4efe6; --muted:#9db6a3; --line:#2a3d30;
+  --green:#4cc160; --lime:#7cf05c; --red:#ff5a63; --wave:#5fd673; --grid:#1d2c22; --amber:#f2a93b; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 28px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px}
+.eyebrow{font-family:var(--display);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--red);font-weight:700}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(26px,4vw,40px);margin:0;line-height:1.05;color:var(--green);text-wrap:balance}
+.eq{font-family:var(--mono);font-size:clamp(14px,2vw,18px);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;overflow-x:auto;white-space:nowrap;max-width:100%}
+.eq b{color:var(--red);font-weight:600}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.stage{position:relative}
+canvas{display:block;width:100%;max-width:100%}
+#cv{aspect-ratio:2.6/1}
+#cg{aspect-ratio:1.9/1}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}}
+h2{font-family:var(--display);font-size:18px;margin:0 0 8px;color:var(--green);letter-spacing:.02em}
+.ctrls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}
+@media (max-width:520px){.ctrls{grid-template-columns:1fr}}
+.ctrl label{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+.ctrl output{font-family:var(--mono);color:var(--red);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--green)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button,.seg label{font-family:var(--body);font-size:14px;font-weight:600;border:1px solid var(--green);background:transparent;color:var(--green);border-radius:6px;padding:7px 12px;cursor:pointer}
+button.primary{background:var(--green);color:var(--panel)}
+button:focus-visible,.seg input:focus-visible+label,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.seg{display:inline-flex}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg label{border-radius:0}
+.seg label:first-of-type{border-radius:6px 0 0 6px}
+.seg label:last-of-type{border-radius:0 6px 6px 0;border-left:none}
+.seg input:checked+label{background:var(--green);color:var(--panel)}
+.checks{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px}
+.checks input{accent-color:var(--green)}
+.readout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+@media (max-width:520px){.readout{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ro{border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.ro small{display:block;color:var(--muted);font-size:12px}
+.ro b{font-family:var(--mono);font-size:15px;font-variant-numeric:tabular-nums}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.steps{grid-template-columns:1fr}}
+.step{border-top:3px solid var(--lime);padding-top:8px}
+.step h3{font-family:var(--display);font-size:15px;margin:0 0 4px}
+.step p{margin:0;font-size:14px;color:var(--ink)}
+.step button{margin-top:8px;font-size:13px;padding:5px 10px}
+.foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.foot b{color:var(--green)}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Ondas • Simulador</div>
+      <h1>Onda senoidal progressiva</h1>
+    </div>
+    <div class="eq" id="eq" aria-live="polite">y(x,t) = y<sub>m</sub> sen(kx − ωt + φ)</div>
+  </header>
+
+  <section class="card stage">
+    <canvas id="cv" aria-label="Corda com onda senoidal se propagando"></canvas>
+    <div class="legend">
+      <span style="--c:var(--wave)">elementos da corda (só sobem e descem)</span>
+      <span style="--c:var(--red)">elemento P e sua velocidade transversal u</span>
+      <span style="--c:var(--amber)">crista acompanhada: anda com velocidade v</span>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Controles</h2>
+      <div class="ctrls">
+        <div class="ctrl"><label for="ym"><span>Amplitude y<sub>m</sub></span> <output id="o_ym"></output></label><input id="ym" type="range" min="0.05" max="0.5" step="0.01" value="0.30"></div>
+        <div class="ctrl"><label for="lam">Comprimento de onda λ <output id="o_lam"></output></label><input id="lam" type="range" min="0.5" max="4" step="0.05" value="2.0"></div>
+        <div class="ctrl"><label for="fr">Frequência f <output id="o_fr"></output></label><input id="fr" type="range" min="0.1" max="2" step="0.05" value="0.50"></div>
+        <div class="ctrl"><label for="ph">Constante de fase φ <output id="o_ph"></output></label><input id="ph" type="range" min="-3.14" max="3.14" step="0.01" value="0"></div>
+        <div class="ctrl"><label for="xp">Posição do elemento P <output id="o_xp"></output></label><input id="xp" type="range" min="0" max="6" step="0.05" value="1.5"></div>
+        <div class="ctrl"><label for="sp">Câmera lenta <output id="o_sp"></output></label><input id="sp" type="range" min="0.1" max="1" step="0.05" value="1"></div>
+      </div>
+      <div class="row">
+        <span style="font-size:14px;font-weight:600">Sentido:</span>
+        <div class="seg" role="radiogroup" aria-label="Sentido de propagação">
+          <input type="radio" name="dir" id="dpos" value="1" checked><label for="dpos">+x (kx − ωt)</label>
+          <input type="radio" name="dir" id="dneg" value="-1"><label for="dneg">−x (kx + ωt)</label>
+        </div>
+      </div>
+      <div class="row">
+        <button class="primary" id="play">Pausar</button>
+        <button id="step">Avançar T/4</button>
+        <button id="reset">Zerar t</button>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="cLam" checked> mostrar λ</label>
+        <label><input type="checkbox" id="cGhost"> fantasma de t − T/4</label>
+        <label><input type="checkbox" id="cCrest" checked> acompanhar crista</label>
+        <label><input type="checkbox" id="cVel" checked> vetor u em P</label>
+      </div>
+      <div class="readout">
+        <div class="ro"><small>número de onda k = 2π/λ</small><b id="r_k"></b></div>
+        <div class="ro"><small>freq. angular ω = 2πf</small><b id="r_w"></b></div>
+        <div class="ro"><small>período T = 1/f</small><b id="r_T"></b></div>
+        <div class="ro"><small>tempo t</small><b id="r_t"></b></div>
+        <div class="ro"><small>velocidade da onda v = λf</small><b id="r_v"></b></div>
+        <div class="ro"><small>u<sub>máx</sub> = ω y<sub>m</sub></small><b id="r_um"></b></div>
+        <div class="ro"><small>y de P agora</small><b id="r_y"></b></div>
+        <div class="ro"><small>u de P agora</small><b id="r_u"></b></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Gráfico y × t do elemento P</h2>
+      <canvas id="cg" aria-label="Gráfico do deslocamento do elemento P em função do tempo"></canvas>
+      <p style="margin:8px 0 0;font-size:14px;color:var(--muted)">A corda acima é um <b style="color:var(--ink)">instantâneo</b> (imagem da realidade). Este gráfico é uma <b style="color:var(--ink)">abstração</b>: mostra a história de um único elemento. A distância entre picos aqui é o período T, não λ.</p>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Roteiro para a aula</h2>
+    <div class="steps">
+      <div class="step"><h3>1. A onda anda, a corda não</h3><p>Observe o ponto vermelho P: ele só sobe e desce. A crista laranja é que viaja para o lado. Uma onda transporta energia sem transportar matéria.</p><button data-go="1">Preparar cena</button></div>
+      <div class="step"><h3>2. Em um período, a onda anda λ</h3><p>Pause e use “Avançar T/4” quatro vezes: a crista laranja percorre exatamente um comprimento de onda. Daí v = λ/T = λf.</p><button data-go="2">Preparar cena</button></div>
+      <div class="step"><h3>3. Quem define v?</h3><p>Numa mesma corda, v é fixa: depende só do meio (v = √(τ/μ)). Teste: dobre f para 1,00 Hz e reduza λ para 1,50 m. A leitura v = λf continua 1,50 m/s. A fonte define f; o meio define v.</p><button data-go="3">Preparar cena</button></div>
+      <div class="step"><h3>4. O sinal define o sentido</h3><p>Troque para kx + ωt: a onda passa a andar para −x. Com o vetor u ligado, veja que P sobe quando a crista se aproxima dele.</p><button data-go="4">Preparar cena</button></div>
+      <div class="step"><h3>5. Velocidade de P ≠ velocidade da onda</h3><p>u varia de −ωy<sub>m</sub> a +ωy<sub>m</sub> e é máxima quando P passa por y = 0. A velocidade v da onda é constante.</p><button data-go="5">Preparar cena</button></div>
+      <div class="step"><h3>6. Constante de fase φ</h3><p>Mova φ com a onda pausada: φ &gt; 0 desloca a curva para −x; φ &lt; 0, para +x. A forma e v não mudam.</p><button data-go="6">Preparar cena</button></div>
+    </div>
+  </section>
+
+  <div class="foot"><span><b>Prof. André Fonseca</b> • IFRN – Campus Santa Cruz</span><span>Base: Halliday, Resnick e Walker (2016), módulo 16-1; Ramalho, Ferraro e Soares (2009), cap. 17</span></div>
+</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const S={ym:.3,lam:2,f:.5,phi:0,xp:1.5,sp:1,dir:1,t:0,run:true,cn:null};
+const XMAX=6, YMAX=0.6, TWIN=8; // m, m, s (janela do gráfico)
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let C={};
+function colors(){C={ink:css('--ink'),muted:css('--muted'),grid:css('--grid'),line:css('--line'),green:css('--green'),wave:css('--wave'),red:css('--red'),amber:css('--amber'),panel:css('--panel')}}
+colors();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{colors()});
+new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+const fmt=(v,d=2)=>v.toFixed(d).replace('.',',');
+const k=()=>2*Math.PI/S.lam, w=()=>2*Math.PI*S.f;
+const y=(x,t)=>S.ym*Math.sin(k()*x - S.dir*w()*t + S.phi);
+const u=(x,t)=>-S.dir*w()*S.ym*Math.cos(k()*x - S.dir*w()*t + S.phi);
+
+function fit(cv){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);return [c,r.width,r.height]}
+
+function arrow(c,x1,y1,x2,y2,col,lw=2.5){const a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1);if(L<2)return;c.strokeStyle=col;c.fillStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();const h=Math.min(11,L*.6);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-h*Math.cos(a-.4),y2-h*Math.sin(a-.4));c.lineTo(x2-h*Math.cos(a+.4),y2-h*Math.sin(a+.4));c.closePath();c.fill()}
+
+function drawRope(){
+  const [c,W,H]=fit($('cv'));
+  const pl=46,pr=18,pt=22,pb=34, gw=W-pl-pr, gh=H-pt-pb;
+  const X=x=>pl+x/XMAX*gw, Y=v=>pt+gh/2 - v/YMAX*gh/2;
+  c.font='12px '+css('--mono');
+  // grade
+  c.strokeStyle=C.grid;c.lineWidth=1;
+  for(let x=0;x<=XMAX+1e-9;x+=0.5){c.beginPath();c.moveTo(X(x),pt);c.lineTo(X(x),pt+gh);c.stroke()}
+  for(let v=-0.6;v<=0.6+1e-9;v+=0.2){c.beginPath();c.moveTo(pl,Y(v));c.lineTo(pl+gw,Y(v));c.stroke()}
+  c.strokeStyle=C.muted;c.lineWidth=1.2;c.beginPath();c.moveTo(pl,Y(0));c.lineTo(pl+gw,Y(0));c.stroke();
+  c.fillStyle=C.muted;c.textAlign='center';
+  for(let x=0;x<=XMAX;x+=1)c.fillText(String(x),X(x),pt+gh+16);
+  c.fillText('x (m)',pl+gw-18,pt+gh+30);
+  c.textAlign='right';for(let v=-0.4;v<=0.41;v+=0.4)c.fillText(fmt(v,1),pl-6,Y(v)+4);
+  c.save();c.translate(12,pt+gh/2);c.rotate(-Math.PI/2);c.textAlign='center';c.fillText('y (m)',0,0);c.restore();
+  const t=S.t;
+  // fantasma
+  if($('cGhost').checked){const tg=t-0.25/S.f;c.strokeStyle=C.muted;c.setLineDash([6,5]);c.lineWidth=1.5;c.beginPath();for(let i=0;i<=400;i++){const x=i/400*XMAX;const yy=Y(y(x,tg));i?c.lineTo(X(x),yy):c.moveTo(X(x),yy)}c.stroke();c.setLineDash([])}
+  // corda contínua
+  c.strokeStyle=C.wave;c.lineWidth=3;c.beginPath();for(let i=0;i<=600;i++){const x=i/600*XMAX;const yy=Y(y(x,t));i?c.lineTo(X(x),yy):c.moveTo(X(x),yy)}c.stroke();
+  // elementos (contas)
+  c.fillStyle=C.wave;for(let x=0;x<=XMAX+1e-9;x+=0.2){c.beginPath();c.arc(X(x),Y(y(x,t)),3.2,0,7);c.fill()}
+  // crista acompanhada: fase = π/2 -> kx = π/2 + dir*w t - phi
+  const kk=k(),ww=w();
+  if($('cCrest').checked){
+    const base=(Math.PI/2 + S.dir*ww*t - S.phi)/kk, L=S.lam; // crista contínua: base + n·λ
+    let xc=S.cn==null?NaN:base+S.cn*L;
+    if(!(xc>=-0.05&&xc<=XMAX+0.05)){ // escolhe nova crista ao sair da tela
+      S.cn=S.dir>0?Math.ceil((0-base)/L):Math.floor((XMAX-base)/L); xc=base+S.cn*L;}
+    if(xc>=-0.05&&xc<=XMAX+0.05){c.strokeStyle=C.amber;c.fillStyle=C.amber;c.lineWidth=2;c.beginPath();c.moveTo(X(xc),Y(S.ym)-6);c.lineTo(X(xc),pt-2);c.stroke();
+      c.beginPath();c.arc(X(xc),Y(S.ym),6,0,7);c.fill();
+      arrow(c,X(xc),pt+6,X(xc)+S.dir*34,pt+6,C.amber,2.5);
+      c.textAlign=S.dir>0?'left':'right';c.fillText('v = '+fmt(S.lam*S.f)+' m/s',X(xc)+S.dir*40,pt+10);}
+  }
+  // λ
+  if($('cLam').checked){
+    // entre duas cristas: encontra crista à esquerda dentro da janela
+    let x0=(Math.PI/2 + S.dir*ww*t - S.phi)/kk; x0=((x0%S.lam)+S.lam)%S.lam;
+    if(x0+S.lam<=XMAX){const yl=Y(-S.ym)+20;c.strokeStyle=C.red;c.fillStyle=C.red;c.lineWidth=1;c.setLineDash([3,4]);
+      c.beginPath();c.moveTo(X(x0),Y(S.ym));c.lineTo(X(x0),yl);c.moveTo(X(x0+S.lam),Y(S.ym));c.lineTo(X(x0+S.lam),yl);c.stroke();c.setLineDash([]);
+      arrow(c,X(x0)+(X(x0+S.lam)-X(x0))/2,yl,X(x0)+2,yl,C.red,1.6);arrow(c,X(x0)+(X(x0+S.lam)-X(x0))/2,yl,X(x0+S.lam)-2,yl,C.red,1.6);
+      c.textAlign='center';c.fillStyle=C.panel;const lx=(X(x0)+X(x0+S.lam))/2;c.fillRect(lx-34,yl-9,68,16);c.fillStyle=C.red;c.fillText('λ = '+fmt(S.lam)+' m',lx,yl+4);}
+    // amplitude
+    c.strokeStyle=C.muted;c.fillStyle=C.muted;c.textAlign='left';arrow(c,pl+8,Y(0),pl+8,Y(S.ym),C.muted,1.4);c.fillText('ym',pl+12,Y(S.ym/2)+4);
+  }
+  // elemento P
+  const xp=S.xp, yp=y(xp,t), up=u(xp,t);
+  c.strokeStyle=C.red;c.setLineDash([2,4]);c.lineWidth=1;c.beginPath();c.moveTo(X(xp),pt);c.lineTo(X(xp),pt+gh);c.stroke();c.setLineDash([]);
+  if($('cVel').checked){const umax=w()*S.ym||1;const len=up/umax*(gh*0.32);arrow(c,X(xp),Y(yp),X(xp),Y(yp)-len,C.red,3);c.fillStyle=C.red;c.textAlign='left';c.fillText('u',X(xp)+8,Y(yp)-len/2+4)}
+  c.fillStyle=C.red;c.beginPath();c.arc(X(xp),Y(yp),7.5,0,7);c.fill();c.strokeStyle=C.panel;c.lineWidth=2;c.stroke();
+  c.fillStyle=C.red;c.textAlign='left';c.font='bold 14px '+css('--mono');c.fillText('P',X(xp)+10,Y(yp)-10);
+}
+
+function drawGraph(){
+  const [c,W,H]=fit($('cg'));
+  const pl=46,pr=14,pt=14,pb=34,gw=W-pl-pr,gh=H-pt-pb;
+  const t1=Math.max(TWIN,S.t), t0=t1-TWIN;
+  const X=tt=>pl+(tt-t0)/TWIN*gw, Y=v=>pt+gh/2-v/YMAX*gh/2;
+  c.font='12px '+css('--mono');
+  c.strokeStyle=C.grid;c.lineWidth=1;
+  for(let tt=Math.ceil(t0);tt<=t1;tt++){c.beginPath();c.moveTo(X(tt),pt);c.lineTo(X(tt),pt+gh);c.stroke()}
+  for(let v=-0.6;v<=0.61;v+=0.2){c.beginPath();c.moveTo(pl,Y(v));c.lineTo(pl+gw,Y(v));c.stroke()}
+  c.strokeStyle=C.muted;c.beginPath();c.moveTo(pl,Y(0));c.lineTo(pl+gw,Y(0));c.stroke();
+  c.fillStyle=C.muted;c.textAlign='center';for(let tt=Math.ceil(t0);tt<=t1;tt++)c.fillText(String(tt),X(tt),pt+gh+16);
+  c.fillText('t (s)',pl+gw-14,pt+gh+30);c.textAlign='right';for(let v=-0.4;v<=0.41;v+=0.4)c.fillText(fmt(v,1),pl-6,Y(v)+4);
+  // curva até t atual
+  c.strokeStyle=C.red;c.lineWidth=2.5;c.beginPath();let first=true;
+  for(let i=0;i<=500;i++){const tt=t0+i/500*TWIN;if(tt>S.t)break;const yy=Y(y(S.xp,tt));first?(c.moveTo(X(tt),yy),first=false):c.lineTo(X(tt),yy)}c.stroke();
+  c.fillStyle=C.red;c.beginPath();c.arc(X(S.t),Y(y(S.xp,S.t)),5,0,7);c.fill();
+  // marca T
+  const T=1/S.f;
+  if(S.t>T+0.3){ // achar dois picos
+    let tp=null;for(let tt=S.t;tt>Math.max(t0,S.t-T*3);tt-=0.002){const a=y(S.xp,tt),b=y(S.xp,tt-0.002),c2=y(S.xp,tt+0.002);if(a>=b&&a>=c2&&a>0.9*S.ym){tp=tt;break}}
+    if(tp&&tp-T>=t0){const yl=Y(S.ym)-2;c.strokeStyle=C.green;c.fillStyle=C.green;arrow(c,(X(tp)+X(tp-T))/2,yl-8,X(tp-T),yl-8,C.green,1.5);arrow(c,(X(tp)+X(tp-T))/2,yl-8,X(tp),yl-8,C.green,1.5);c.textAlign='center';c.fillText('T = '+fmt(T)+' s',(X(tp)+X(tp-T))/2,yl-13)}
+  }
+}
+
+function readouts(){
+  const kk=k(),ww=w();
+  $('o_ym').textContent=fmt(S.ym)+' m';$('o_lam').textContent=fmt(S.lam)+' m';$('o_fr').textContent=fmt(S.f)+' Hz';
+  $('o_ph').textContent=fmt(S.phi)+' rad';$('o_xp').textContent=fmt(S.xp)+' m';$('o_sp').textContent=fmt(S.sp,2)+'×';
+  $('r_k').textContent=fmt(kk)+' rad/m';$('r_w').textContent=fmt(ww)+' rad/s';$('r_T').textContent=fmt(1/S.f)+' s';
+  $('r_t').textContent=fmt(S.t)+' s';$('r_v').textContent=fmt(S.lam*S.f)+' m/s';$('r_um').textContent=fmt(ww*S.ym)+' m/s';
+  $('r_y').textContent=fmt(y(S.xp,S.t))+' m';$('r_u').textContent=fmt(u(S.xp,S.t))+' m/s';
+  const sg=S.dir>0?'−':'+', ph=S.phi===0?'':(S.phi>0?' + ':' − ')+fmt(Math.abs(S.phi))+'';
+  $('eq').innerHTML=`y = <b>${fmt(S.ym)}</b> sen(<b>${fmt(kk)}</b>x ${sg} <b>${fmt(ww)}</b>t${ph})  &nbsp;<span style="color:var(--muted)">(SI)</span>`;
+}
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(S.run) S.t+=dt*S.sp;
+  drawRope();drawGraph();readouts();requestAnimationFrame(frame);
+}
+
+function bind(id,key){const el=$(id);const set=()=>{S[key]=parseFloat(el.value);if(key!=='xp'&&key!=='sp')S.cn=null};el.addEventListener('input',set);set()}
+bind('ym','ym');bind('lam','lam');bind('fr','f');bind('ph','phi');bind('xp','xp');bind('sp','sp');
+document.querySelectorAll('input[name=dir]').forEach(r=>r.addEventListener('change',()=>{S.dir=parseInt(document.querySelector('input[name=dir]:checked').value);S.cn=null}));
+const setRun=v=>{S.run=v;$('play').textContent=v?'Pausar':'Continuar';$('play').classList.toggle('primary',v)};
+$('play').onclick=()=>setRun(!S.run);
+$('step').onclick=()=>{setRun(false);S.t+=0.25/S.f};
+$('reset').onclick=()=>{S.t=0;S.cn=null};
+function setv(id,v){$(id).value=v;$(id).dispatchEvent(new Event('input'))}
+function setDir(d){(d>0?$('dpos'):$('dneg')).checked=true;S.dir=d;S.cn=null}
+const scenes={
+  1:()=>{setv('ym',.3);setv('lam',2);setv('fr',.4);setv('ph',0);setv('xp',1.5);setv('sp',.6);setDir(1);$('cCrest').checked=true;$('cVel').checked=false;$('cLam').checked=false;$('cGhost').checked=false;S.t=0;S.cn=null;setRun(true)},
+  2:()=>{setv('ym',.3);setv('lam',2);setv('fr',.5);setv('ph',0);setv('sp',1);setDir(1);$('cCrest').checked=true;$('cLam').checked=true;$('cGhost').checked=true;S.t=0;S.cn=null;setRun(false)},
+  3:()=>{setv('ym',.3);setv('lam',3);setv('fr',.5);setv('ph',0);setv('sp',1);setDir(1);$('cCrest').checked=true;$('cLam').checked=true;$('cGhost').checked=false;S.t=0;S.cn=null;setRun(true)},
+  4:()=>{setv('ym',.3);setv('lam',2);setv('fr',.4);setv('ph',0);setv('sp',.6);setDir(-1);$('cVel').checked=true;$('cCrest').checked=true;S.t=0;S.cn=null;setRun(true)},
+  5:()=>{setv('ym',.4);setv('lam',2.5);setv('fr',.4);setv('ph',0);setv('sp',.5);setDir(1);$('cVel').checked=true;$('cCrest').checked=true;$('cLam').checked=false;S.t=0;S.cn=null;setRun(true)},
+  6:()=>{setv('ym',.3);setv('lam',2);setv('fr',.5);setv('ph',0);setDir(1);$('cLam').checked=true;$('cGhost').checked=false;S.t=0;S.cn=null;setRun(false)}
+};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{scenes[b.dataset.go]();$('cv').scrollIntoView({behavior:'smooth',block:'center'})});
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

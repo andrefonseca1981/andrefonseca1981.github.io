@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de Movimento Harmônico Simples — IFRN Campus Santa Cruz</title>
+<style>
+  :root{
+    --verde:#1FA72E; --verde-esc:#0F7A1E; --verde-claro:#4ECD5C;
+    --borda:#7FA884; --cinza:#2B2B2B; --suave:#F4F6F4;
+    --azul:#1565C0; --vermelho:#D9251D; --laranja:#E07B00; --roxo:#6A3FA0;
+    --papel:#FFFFFF;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    background:#EEF2EE; color:var(--cinza); font-size:17px; line-height:1.45;
+  }
+  header{
+    background:linear-gradient(180deg,var(--verde-esc),#0C6418);
+    color:#fff; padding:10px 18px; display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+  }
+  header h1{font-size:1.18rem; margin:0; font-weight:700; letter-spacing:.2px;}
+  header .sub{font-size:.82rem; opacity:.9; font-weight:400;}
+  header .spacer{flex:1 1 auto;}
+  header button{
+    background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.35);
+    border-radius:7px; padding:6px 12px; font-size:.85rem; cursor:pointer;
+  }
+  header button:hover{background:rgba(255,255,255,.26);}
+
+  nav{display:flex; gap:4px; background:#fff; padding:6px 10px 0; border-bottom:2px solid var(--verde-esc); flex-wrap:wrap;}
+  nav button{
+    border:1px solid #CFD9CF; border-bottom:none; background:#E9EEE9; color:#355;
+    padding:9px 16px; font-size:.95rem; cursor:pointer; border-radius:8px 8px 0 0; font-weight:600;
+  }
+  nav button:hover{background:#DDE7DD;}
+  nav button.ativo{background:var(--verde-esc); color:#fff; border-color:var(--verde-esc);}
+
+  main{padding:14px; max-width:1680px; margin:0 auto;}
+  .painel{display:none; grid-template-columns:minmax(0,1fr) 340px; gap:14px;}
+  .painel.ativo{display:grid;}
+  @media (max-width:1100px){ .painel.ativo{grid-template-columns:1fr;} }
+
+  .palco{display:flex; flex-direction:column; gap:12px; min-width:0;}
+  .cartao{background:var(--papel); border:1px solid #D4DDD4; border-radius:12px; padding:12px; box-shadow:0 1px 3px rgba(0,0,0,.07);}
+  .cartao h2{margin:0 0 8px; font-size:1rem; color:var(--verde-esc); text-transform:uppercase; letter-spacing:.5px;}
+  canvas{width:100%; display:block; border-radius:8px; background:#fff; touch-action:none;}
+
+  .controles{display:flex; flex-direction:column; gap:12px; min-width:0;}
+  .grupo{background:var(--papel); border:1px solid #D4DDD4; border-radius:12px; padding:12px;}
+  .grupo h3{margin:0 0 10px; font-size:.9rem; color:var(--verde-esc); text-transform:uppercase; letter-spacing:.6px;}
+  label.ctl{display:block; margin-bottom:12px; font-size:.9rem;}
+  label.ctl .lin{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:3px;}
+  label.ctl .nome{font-weight:600;}
+  label.ctl .val{font-variant-numeric:tabular-nums; background:var(--suave); border:1px solid #DCE4DC;
+                 border-radius:5px; padding:1px 7px; font-size:.9rem; color:#1a4d22; font-weight:700;}
+  input[type=range]{width:100%; accent-color:var(--verde); height:22px;}
+  .chk{display:flex; align-items:center; gap:8px; margin-bottom:7px; font-size:.9rem; cursor:pointer;}
+  .chk input{width:17px; height:17px; accent-color:var(--verde-esc); cursor:pointer;}
+  .chk .amostra{width:26px; height:4px; border-radius:2px; flex:0 0 auto;}
+
+  .botoes{display:flex; gap:7px; flex-wrap:wrap;}
+  .botoes button{
+    flex:1 1 auto; background:var(--verde-esc); color:#fff; border:none; border-radius:8px;
+    padding:9px 10px; font-size:.92rem; font-weight:600; cursor:pointer; min-width:84px;
+  }
+  .botoes button:hover{background:#0C6418;}
+  .botoes button.sec{background:#fff; color:var(--verde-esc); border:1.5px solid var(--verde-esc);}
+  .botoes button.sec:hover{background:var(--suave);}
+
+  table.leitura{width:100%; border-collapse:collapse; font-size:.9rem;}
+  table.leitura td{padding:3px 4px; border-bottom:1px solid #EDF1ED;}
+  table.leitura td:first-child{color:#55605a;}
+  table.leitura td:last-child{text-align:right; font-weight:700; font-variant-numeric:tabular-nums;}
+  table.leitura tr.destaque td{background:var(--suave); color:#0F7A1E;}
+
+  .eq{background:var(--suave); border-left:4px solid var(--verde); border-radius:0 7px 7px 0;
+      padding:7px 10px; margin:7px 0; font-family:"Cambria Math",Georgia,serif; font-size:1.02rem;}
+  .eq b{color:var(--verde-esc);}
+  .nota{font-size:.84rem; color:#4a554e; margin:6px 0 0;}
+  .legenda{display:flex; gap:14px; flex-wrap:wrap; font-size:.85rem; margin-top:6px;}
+  .legenda span{display:flex; align-items:center; gap:5px;}
+  .legenda i{width:20px; height:4px; border-radius:2px; display:inline-block;}
+  footer{text-align:center; font-size:.8rem; color:#5a655d; padding:10px 0 22px;}
+  .aviso{font-size:.84rem; background:#FFF6E5; border:1px solid #F0D79B; border-radius:8px; padding:8px 10px; color:#6b4e07;}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Movimento Harmônico Simples</h1>
+    <div class="sub">IFRN — Campus Santa Cruz · Prof. André Fonseca · Simulador para aula</div>
+  </div>
+  <div class="spacer"></div>
+  <button id="btnTela">Tela cheia</button>
+  <button id="btnAjuda">Atalhos</button>
+</header>
+
+<nav id="abas">
+  <button data-aba="mola" class="ativo">1. Massa-mola</button>
+  <button data-aba="circulo">2. Círculo de referência</button>
+  <button data-aba="fase">3. Constante de fase</button>
+  <button data-aba="energia">4. Energia</button>
+  <button data-aba="pendulo">5. Pêndulo</button>
+  <button data-aba="comparar">6. Comparar osciladores</button>
+</nav>
+
+<main>
+
+<!-- ============ ABA 1: MASSA-MOLA ============ -->
+<section class="painel ativo" id="painel-mola">
+  <div class="palco">
+    <div class="cartao">
+      <h2>Oscilador harmônico linear simples</h2>
+      <canvas id="cvMola" height="345"></canvas>
+      <div class="legenda">
+        <span><i style="background:var(--azul)"></i> velocidade <b>v</b></span>
+        <span><i style="background:var(--vermelho)"></i> aceleração <b>a</b></span>
+        <span><i style="background:var(--laranja)"></i> força <b>F = −kx</b></span>
+        <span><i style="background:var(--verde-esc)"></i> posição <b>x</b></span>
+      </div>
+    </div>
+    <div class="cartao">
+      <h2>Gráficos x(t), v(t) e a(t)</h2>
+      <canvas id="cvGraf" height="330"></canvas>
+      <p class="nota">As três curvas têm a mesma frequência. A velocidade está adiantada de 90° em relação ao deslocamento, e a aceleração, de 180°: quando <b>x</b> é máximo, <b>v</b> é nula e <b>a</b> é mínima.</p>
+    </div>
+  </div>
+
+  <div class="controles">
+    <div class="grupo">
+      <h3>Animação</h3>
+      <div class="botoes">
+        <button id="mPlay">Pausar</button>
+        <button id="mReset" class="sec">Reiniciar</button>
+      </div>
+      <label class="ctl" style="margin-top:12px">
+        <span class="lin"><span class="nome">Velocidade da animação</span><span class="val" id="vlVel">1,00×</span></span>
+        <input type="range" id="slVel" min="0.05" max="2" step="0.05" value="1">
+      </label>
+    </div>
+
+    <div class="grupo">
+      <h3>Parâmetros</h3>
+      <label class="ctl">
+        <span class="lin"><span class="nome">Massa m</span><span class="val" id="vlM">0,68 kg</span></span>
+        <input type="range" id="slM" min="0.1" max="4" step="0.01" value="0.68">
+      </label>
+      <label class="ctl">
+        <span class="lin"><span class="nome">Constante elástica k</span><span class="val" id="vlK">65 N/m</span></span>
+        <input type="range" id="slK" min="2" max="200" step="1" value="65">
+      </label>
+      <label class="ctl">
+        <span class="lin"><span class="nome">Amplitude x<sub>m</sub></span><span class="val" id="vlA">11 cm</span></span>
+        <input type="range" id="slA" min="2" max="20" step="0.5" value="11">
+      </label>
+      <label class="ctl" style="margin-bottom:0">
+        <span class="lin"><span class="nome">Constante de fase φ</span><span class="val" id="vlF">0</span></span>
+        <input type="range" id="slF" min="0" max="8" step="1" value="0">
+      </label>
+    </div>
+
+    <div class="grupo">
+      <h3>Exibir</h3>
+      <label class="chk"><input type="checkbox" id="ckV" checked><i class="amostra" style="background:var(--azul)"></i> Vetor velocidade</label>
+      <label class="chk"><input type="checkbox" id="ckA" checked><i class="amostra" style="background:var(--vermelho)"></i> Vetor aceleração</label>
+      <label class="chk"><input type="checkbox" id="ckF" checked><i class="amostra" style="background:var(--laranja)"></i> Vetor força</label>
+      <label class="chk"><input type="checkbox" id="ckEstro"><i class="amostra" style="background:#9AA79C"></i> Rastro estroboscópico</label>
+      <label class="chk" style="margin-bottom:0"><input type="checkbox" id="ckMarcas" checked><i class="amostra" style="background:var(--borda)"></i> Escala e pontos notáveis</label>
+    </div>
+
+    <div class="grupo">
+      <h3>Leitura instantânea</h3>
+      <table class="leitura">
+        <tr><td>tempo t</td><td id="ldT">0,00 s</td></tr>
+        <tr><td>fase (ωt + φ)</td><td id="ldFase">0,00 rad</td></tr>
+        <tr class="destaque"><td>posição x</td><td id="ldX">0,110 m</td></tr>
+        <tr class="destaque"><td>velocidade v</td><td id="ldV">0,00 m/s</td></tr>
+        <tr class="destaque"><td>aceleração a</td><td id="ldA">−10,5 m/s²</td></tr>
+        <tr><td>força F = −kx</td><td id="ldForca">−7,15 N</td></tr>
+      </table>
+    </div>
+
+    <div class="grupo">
+      <h3>Grandezas do oscilador</h3>
+      <table class="leitura">
+        <tr><td>frequência angular ω</td><td id="ldW">9,78 rad/s</td></tr>
+        <tr><td>período T</td><td id="ldPer">0,64 s</td></tr>
+        <tr><td>frequência f</td><td id="ldFreq">1,56 Hz</td></tr>
+        <tr><td>v<sub>máx</sub> = ω·x<sub>m</sub></td><td id="ldVm">1,08 m/s</td></tr>
+        <tr><td>a<sub>máx</sub> = ω²·x<sub>m</sub></td><td id="ldAm">10,5 m/s²</td></tr>
+      </table>
+      <div class="eq" id="eqX">x(t) = 0,110 cos(9,78 t)</div>
+      <p class="nota">Altere a amplitude e observe: o período <b>não muda</b>. Ele depende apenas de m e k.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ABA 2: CÍRCULO DE REFERÊNCIA ============ -->
+<section class="painel" id="painel-circulo">
+  <div class="palco">
+    <div class="cartao">
+      <h2>O MHS como projeção de um movimento circular uniforme</h2>
+      <canvas id="cvCirc" height="450"></canvas>
+      <p class="nota">A partícula <b>P′</b> percorre a circunferência de raio x<sub>m</sub> com velocidade angular ω. Sua projeção <b>P</b> sobre o eixo horizontal executa um MHS. O ângulo <b>ωt + φ</b> é a fase do movimento.</p>
+    </div>
+  </div>
+  <div class="controles">
+    <div class="grupo">
+      <h3>Animação</h3>
+      <div class="botoes">
+        <button id="cPlay">Pausar</button>
+        <button id="cReset" class="sec">Reiniciar</button>
+      </div>
+    </div>
+    <div class="grupo">
+      <h3>Parâmetros</h3>
+      <label class="ctl">
+        <span class="lin"><span class="nome">Amplitude x<sub>m</sub></span><span class="val" id="vlCA">10 cm</span></span>
+        <input type="range" id="slCA" min="4" max="14" step="0.5" value="10">
+      </label>
+      <label class="ctl">
+        <span class="lin"><span class="nome">Frequência angular ω</span><span class="val" id="vlCW">2,0 rad/s</span></span>
+        <input type="range" id="slCW" min="0.4" max="6" step="0.1" value="2">
+      </label>
+      <label class="ctl" style="margin-bottom:0">
+        <span class="lin"><span class="nome">Constante de fase φ</span><span class="val" id="vlCF">0</span></span>
+        <input type="range" id="slCF" min="0" max="8" step="1" value="0">
+      </label>
+    </div>
+    <div class="grupo">
+      <h3>Exibir</h3>
+      <label class="chk"><input type="checkbox" id="ckCV" checked><i class="amostra" style="background:var(--azul)"></i> Velocidade e sua projeção</label>
+      <label class="chk"><input type="checkbox" id="ckCA"><i class="amostra" style="background:var(--vermelho)"></i> Aceleração e sua projeção</label>
+      <label class="chk" style="margin-bottom:0"><input type="checkbox" id="ckCG" checked><i class="amostra" style="background:var(--verde-esc)"></i> Gráfico x(t) acompanhando</label>
+    </div>
+    <div class="grupo">
+      <h3>Leitura instantânea</h3>
+      <table class="leitura">
+        <tr><td>fase ωt + φ</td><td id="ldCFase">0,00 rad</td></tr>
+        <tr><td>em graus</td><td id="ldCGrau">0°</td></tr>
+        <tr class="destaque"><td>x = x<sub>m</sub> cos(fase)</td><td id="ldCX">0,100 m</td></tr>
+        <tr class="destaque"><td>v = −ω x<sub>m</sub> sen(fase)</td><td id="ldCV">0,00 m/s</td></tr>
+        <tr class="destaque"><td>a = −ω² x<sub>m</sub> cos(fase)</td><td id="ldCA">−0,40 m/s²</td></tr>
+        <tr><td>período T</td><td id="ldCT">3,14 s</td></tr>
+      </table>
+      <p class="nota">A velocidade de P′ tem módulo constante ω·x<sub>m</sub>; é a <b>projeção</b> dela que varia, dando a velocidade do MHS.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ABA 3: CONSTANTE DE FASE ============ -->
+<section class="painel" id="painel-fase">
+  <div class="palco">
+    <div class="cartao">
+      <h2>O que a amplitude, o período e a constante de fase fazem com a curva</h2>
+      <canvas id="cvFase" height="400"></canvas>
+      <p class="nota">A curva <span style="color:#9AA79C;font-weight:700">cinza</span> é a referência: x<sub>m</sub> = 10 cm, T = 2 s e φ = 0. A curva <span style="color:var(--vermelho);font-weight:700">vermelha</span> responde aos controles ao lado.</p>
+    </div>
+    <div class="cartao">
+      <h2>Posição e sentido do movimento em t = 0</h2>
+      <canvas id="cvFaseEixo" height="150"></canvas>
+      <p class="nota">Casos notáveis: φ = 0 → parte de +x<sub>m</sub>; φ = π/2 → parte da origem indo para o lado negativo; φ = π → parte de −x<sub>m</sub>; φ = 3π/2 → parte da origem indo para o lado positivo.</p>
+    </div>
+  </div>
+  <div class="controles">
+    <div class="grupo">
+      <h3>Parâmetros da curva vermelha</h3>
+      <label class="ctl">
+        <span class="lin"><span class="nome">Amplitude x<sub>m</sub></span><span class="val" id="vlFA">10 cm</span></span>
+        <input type="range" id="slFA" min="2" max="16" step="0.5" value="10">
+      </label>
+      <label class="ctl">
+        <span class="lin"><span class="nome">Período T</span><span class="val" id="vlFT">2,00 s</span></span>
+        <input type="range" id="slFT" min="0.5" max="4" step="0.05" value="2">
+      </label>
+      <label class="ctl" style="margin-bottom:0">
+        <span class="lin"><span class="nome">Constante de fase φ</span><span class="val" id="vlFF">0</span></span>
+        <input type="range" id="slFF" min="-8" max="8" step="1" value="0">
+      </label>
+      <p class="nota">φ negativo desloca a curva para a <b>direita</b>; φ positivo, para a <b>esquerda</b>.</p>
+    </div>
+    <div class="grupo">
+      <h3>Valores em t = 0</h3>
+      <table class="leitura">
+        <tr class="destaque"><td>x(0) = x<sub>m</sub> cos φ</td><td id="ldF0X">0,100 m</td></tr>
+        <tr class="destaque"><td>v(0) = −ω x<sub>m</sub> sen φ</td><td id="ldF0V">0,00 m/s</td></tr>
+        <tr><td>sentido inicial</td><td id="ldF0S">em repouso</td></tr>
+        <tr><td>ω = 2π/T</td><td id="ldF0W">3,14 rad/s</td></tr>
+      </table>
+      <div class="eq" id="eqFase">x(t) = 0,100 cos(3,14 t)</div>
+    </div>
+    <div class="grupo">
+      <h3>Atalhos de fase</h3>
+      <div class="botoes">
+        <button class="sec bf" data-f="0">φ = 0</button>
+        <button class="sec bf" data-f="2">φ = π/2</button>
+        <button class="sec bf" data-f="4">φ = π</button>
+        <button class="sec bf" data-f="6">φ = 3π/2</button>
+        <button class="sec bf" data-f="-1">φ = −π/4</button>
+        <button class="sec bf" data-f="1">φ = +π/4</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ABA 4: ENERGIA ============ -->
+<section class="painel" id="painel-energia">
+  <div class="palco">
+    <div class="cartao">
+      <h2>Energia no oscilador harmônico</h2>
+      <canvas id="cvEner" height="250"></canvas>
+    </div>
+    <div class="cartao">
+      <h2>Poço de energia potencial U(x) = ½kx²</h2>
+      <canvas id="cvPoco" height="300"></canvas>
+      <p class="nota">A reta horizontal é a energia mecânica total <b>E = ½k·x<sub>m</sub>²</b>. A distância entre a reta e a parábola é a energia cinética. Nos pontos de retorno (x = ±x<sub>m</sub>) toda a energia é potencial.</p>
+    </div>
+  </div>
+  <div class="controles">
+    <div class="grupo">
+      <h3>Animação</h3>
+      <div class="botoes">
+        <button id="ePlay">Pausar</button>
+        <button id="eReset" class="sec">Reiniciar</button>
+      </div>
+    </div>
+    <div class="grupo">
+      <h3>Parâmetros</h3>
+      <label class="ctl">
+        <span class="lin"><span class="nome">Massa m</span><span class="val" id="vlEM">0,50 kg</span></span>
+        <input type="range" id="slEM" min="0.1" max="4" step="0.01" value="0.5">
+      </label>
+      <label class="ctl">
+        <span class="lin"><span class="nome">Constante elástica k</span><span class="val" id="vlEK">40 N/m</span></span>
+        <input type="range" id="slEK" min="2" max="200" step="1" value="40">
+      </label>
+      <label class="ctl" style="margin-bottom:0">
+        <span class="lin"><span class="nome">Amplitude x<sub>m</sub></span><span class="val" id="vlEA">12 cm</span></span>
+        <input type="range" id="slEA" min="2" max="20" step="0.5" value="12">
+      </label>
+    </div>
+    <div class="grupo">
+      <h3>Leitura instantânea</h3>
+      <table class="leitura">
+        <tr><td>posição x</td><td id="ldEX">0,120 m</td></tr>
+        <tr><td>velocidade v</td><td id="ldEV">0,00 m/s</td></tr>
+        <tr class="destaque"><td>cinética K = ½mv²</td><td id="ldEK">0,000 J</td></tr>
+        <tr class="destaque"><td>potencial U = ½kx²</td><td id="ldEU">0,288 J</td></tr>
+        <tr class="destaque"><td>total E = K + U</td><td id="ldEE">0,288 J</td></tr>
+      </table>
+      <div class="eq">E = ½k·x<sub>m</sub>² = ½m·v<sub>máx</sub>²</div>
+      <p class="nota">A energia total permanece constante durante toda a oscilação, embora K e U variem a cada instante. Note que K e U completam dois ciclos a cada período.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ABA 5: PÊNDULO ============ -->
+<section class="painel" id="painel-pendulo">
+  <div class="palco">
+    <div class="cartao">
+      <h2>Pêndulo simples — forças e oscilação</h2>
+      <canvas id="cvPend" height="450"></canvas>
+      <div class="legenda">
+        <span><i style="background:var(--roxo)"></i> peso <b>P = mg</b></span>
+        <span><i style="background:var(--laranja)"></i> componente tangencial <b>−mg·senθ</b></span>
+        <span><i style="background:#8a8a8a"></i> componente radial</span>
+        <span><i style="background:var(--verde)"></i> tração <b>T</b></span>
+      </div>
+    </div>
+    <div class="cartao">
+      <h2>θ(t): pêndulo real × aproximação harmônica</h2>
+      <canvas id="cvPendG" height="230"></canvas>
+      <p class="nota">A curva <span style="color:var(--verde-esc);font-weight:700">verde</span> é a solução exata (integração numérica de θ″ = −(g/L)·senθ). A <span style="color:var(--vermelho);font-weight:700">vermelha tracejada</span> é a aproximação harmônica θ ≈ θ₀·cos(ω₀t). Para ângulos pequenos elas se superpõem; aumente θ₀ e veja as curvas se separarem.</p>
+    </div>
+  </div>
+  <div class="controles">
+    <div class="grupo">
+      <h3>Animação</h3>
+      <div class="botoes">
+        <button id="pPlay">Pausar</button>
+        <button id="pReset" class="sec">Reiniciar</button>
+      </div>
+    </div>
+    <div class="grupo">
+      <h3>Parâmetros</h3>
+      <label class="ctl">
+        <span class="lin"><span class="nome">Comprimento L</span><span class="val" id="vlPL">1,00 m</span></span>
+        <input type="range" id="slPL" min="0.2" max="2.5" step="0.05" value="1">
+      </label>
+      <label class="ctl">
+        <span class="lin"><span class="nome">Massa m</span><span class="val" id="vlPM">0,50 kg</span></span>
+        <input type="range" id="slPM" min="0.1" max="3" step="0.1" value="0.5">
+      </label>
+      <label class="ctl">
+        <span class="lin"><span class="nome">Amplitude angular θ₀</span><span class="val" id="vlPT">15°</span></span>
+        <input type="range" id="slPT" min="2" max="90" step="1" value="15">
+      </label>
+      <label class="ctl" style="margin-bottom:6px">
+        <span class="lin"><span class="nome">Gravidade g</span><span class="val" id="vlPG">9,80 m/s²</span></span>
+        <input type="range" id="slPG" min="1" max="25" step="0.1" value="9.8">
+      </label>
+      <div class="botoes">
+        <button class="sec bg" data-g="9.8">Terra</button>
+        <button class="sec bg" data-g="1.6">Lua</button>
+        <button class="sec bg" data-g="3.7">Marte</button>
+        <button class="sec bg" data-g="24.8">Júpiter</button>
+      </div>
+    </div>
+    <div class="grupo">
+      <h3>Exibir</h3>
+      <label class="chk"><input type="checkbox" id="ckPF" checked> Vetores de força</label>
+      <label class="chk"><input type="checkbox" id="ckPV" checked> Vetor velocidade</label>
+      <label class="chk" style="margin-bottom:0"><input type="checkbox" id="ckPFantasma" checked> Pêndulo "fantasma" harmônico</label>
+    </div>
+    <div class="grupo">
+      <h3>Períodos</h3>
+      <table class="leitura">
+        <tr><td>ω₀ = √(g/L)</td><td id="ldPW">3,13 rad/s</td></tr>
+        <tr class="destaque"><td>T₀ = 2π√(L/g)</td><td id="ldPT0">2,006 s</td></tr>
+        <tr class="destaque"><td>T real (θ₀ = <span id="ldPTh">15</span>°)</td><td id="ldPTr">2,015 s</td></tr>
+        <tr><td>diferença</td><td id="ldPErr">+0,43 %</td></tr>
+        <tr><td>ângulo atual θ</td><td id="ldPTa">15,0°</td></tr>
+      </table>
+      <p class="nota">O período do pêndulo <b>não depende da massa</b> — mova o controle de massa e confira. Para θ₀ pequeno ele também quase não depende da amplitude, e só então o movimento é harmônico simples.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ABA 6: COMPARAR ============ -->
+<section class="painel" id="painel-comparar">
+  <div class="palco">
+    <div class="cartao">
+      <h2>Três osciladores lado a lado</h2>
+      <canvas id="cvComp" height="520"></canvas>
+      <p class="nota">Os três partem juntos, do deslocamento máximo. Observe quem volta primeiro à posição inicial.</p>
+    </div>
+  </div>
+  <div class="controles">
+    <div class="grupo">
+      <h3>Animação</h3>
+      <div class="botoes">
+        <button id="kPlay">Pausar</button>
+        <button id="kReset" class="sec">Reiniciar</button>
+      </div>
+    </div>
+    <div class="grupo">
+      <h3>Experimentos prontos</h3>
+      <div class="botoes" style="flex-direction:column">
+        <button class="sec bp" data-p="amp">Só a amplitude muda</button>
+        <button class="sec bp" data-p="massa">Só a massa muda</button>
+        <button class="sec bp" data-p="k">Só a constante k muda</button>
+      </div>
+      <p class="nota" id="notaComp">Mesmos m e k, amplitudes diferentes: os três períodos são <b>iguais</b>. O período de um MHS não depende da amplitude.</p>
+    </div>
+    <div class="grupo" id="grupoComp">
+      <h3>Osciladores</h3>
+      <div id="ctlComp"></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div id="modalAjuda" style="display:none;position:fixed;inset:0;background:rgba(20,30,20,.55);z-index:999;align-items:center;justify-content:center;padding:20px">
+  <div style="background:#fff;border-radius:14px;max-width:460px;width:100%;padding:20px 22px;box-shadow:0 8px 30px rgba(0,0,0,.3)">
+    <h3 style="margin:0 0 10px;color:#0F7A1E;font-size:1.05rem">Atalhos do teclado</h3>
+    <table class="leitura">
+      <tr><td>Espaço</td><td>pausar / continuar</td></tr>
+      <tr><td>R</td><td>reiniciar a animação da aba</td></tr>
+      <tr><td>1 a 6</td><td>trocar de aba</td></tr>
+      <tr><td>F</td><td>tela cheia</td></tr>
+    </table>
+    <p class="nota">Depois de clicar em um controle deslizante, as setas do teclado ajustam o valor em passos finos — útil para mostrar uma variação aos poucos durante a aula.</p>
+    <div class="botoes" style="margin-top:12px"><button id="fecharAjuda">Fechar</button></div>
+  </div>
+</div>
+
+<footer>IFRN — Campus Santa Cruz · Física · Simulador de Movimento Harmônico Simples · Prof. André Fonseca</footer>
+
+<script>
+"use strict";
+/* ============================ utilidades ============================ */
+const PI = Math.PI, TAU = 2*Math.PI;
+if (!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect = function(x,y,w,h,r){
+    r = Math.min(typeof r==='number'?r:4, w/2, h/2);
+    this.beginPath();
+    this.moveTo(x+r,y); this.arcTo(x+w,y,x+w,y+h,r); this.arcTo(x+w,y+h,x,y+h,r);
+    this.arcTo(x,y+h,x,y,r); this.arcTo(x,y,x+w,y,r); this.closePath(); return this;
+  };
+}
+const $ = id => document.getElementById(id);
+const fmt = (v,n=2) => {
+  if (!isFinite(v)) return "—";
+  let s = Math.abs(v) < 5e-4 && v !== 0 ? (0).toFixed(n) : v.toFixed(n);
+  if (parseFloat(s) === 0) s = (0).toFixed(n);
+  return s.replace('.',',').replace('-','−');
+};
+const FASES = ["0","π/4","π/2","3π/4","π","5π/4","3π/2","7π/4","2π"];
+function rotuloFase(i){           // i em oitavos de π (pode ser negativo)
+  if (i === 0) return "0";
+  const s = i < 0 ? "−" : "";
+  const a = Math.abs(i);
+  return s + (FASES[a] || (a/4 + "π"));
+}
+const faseRad = i => i*PI/4;
+
+function ajustaCanvas(cv){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const larg = cv.clientWidth || 800;
+  const alt  = parseInt(cv.getAttribute('height'), 10);
+  if (cv.width !== Math.round(larg*dpr) || cv.height !== Math.round(alt*dpr)){
+    cv.width  = Math.round(larg*dpr);
+    cv.height = Math.round(alt*dpr);
+  }
+  cv.style.height = alt+'px';
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,larg,alt);
+  return {ctx, W:larg, H:alt};
+}
+
+/* seta com cabeça e rótulo */
+function seta(ctx,x0,y0,dx,dy,cor,rot,esp=4){
+  const L = Math.hypot(dx,dy);
+  if (L < 1.2) return;
+  const ux = dx/L, uy = dy/L, cab = Math.min(13, L*0.42);
+  ctx.save();
+  ctx.strokeStyle = cor; ctx.fillStyle = cor; ctx.lineWidth = esp; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x0+dx-ux*cab*0.7, y0+dy-uy*cab*0.7); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x0+dx, y0+dy);
+  ctx.lineTo(x0+dx-ux*cab - uy*cab*0.42, y0+dy-uy*cab + ux*cab*0.42);
+  ctx.lineTo(x0+dx-ux*cab + uy*cab*0.42, y0+dy-uy*cab - ux*cab*0.42);
+  ctx.closePath(); ctx.fill();
+  if (rot){
+    ctx.font = '700 15px Segoe UI, system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const px = x0+dx+ux*16, py = y0+dy+uy*16 - (Math.abs(uy)<0.2 ? 12 : 0);
+    ctx.lineWidth = 3.5; ctx.strokeStyle = '#fff';
+    ctx.strokeText(rot,px,py); ctx.fillText(rot,px,py);
+  }
+  ctx.restore();
+}
+
+function mola(ctx,x0,y,x1,espiras,amp){
+  const dx = x1-x0;
+  ctx.beginPath(); ctx.moveTo(x0,y);
+  const n = espiras*2, trecho = dx*0.86, inicio = x0 + dx*0.07;
+  ctx.lineTo(inicio,y);
+  for (let i=0;i<=n;i++){
+    const px = inicio + trecho*i/n;
+    const py = y + (i===0||i===n ? 0 : (i%2 ? -amp : amp));
+    ctx.lineTo(px,py);
+  }
+  ctx.lineTo(x1,y); ctx.stroke();
+}
+
+function parede(ctx,x,y0,y1,lado=1){
+  ctx.save();
+  ctx.strokeStyle = '#6b7a6d'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y1); ctx.stroke();
+  ctx.lineWidth = 2;
+  for (let y=y0;y<y1;y+=11){
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x-10*lado,y+10); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function texto(ctx,s,x,y,{cor='#2B2B2B',tam=14,peso=400,al='left',bl='alphabetic',halo=false}={}){
+  ctx.save();
+  ctx.font = `${peso} ${tam}px Segoe UI, system-ui, sans-serif`;
+  ctx.textAlign = al; ctx.textBaseline = bl;
+  if (halo){ ctx.lineWidth = 3.5; ctx.strokeStyle = '#fff'; ctx.strokeText(s,x,y); }
+  ctx.fillStyle = cor; ctx.fillText(s,x,y);
+  ctx.restore();
+}
+
+/* eixos de um gráfico: devolve conversores */
+function eixos(ctx,x0,y0,larg,alt,tmax,ymax,rotY,corY){
+  const px = t => x0 + larg*t/tmax;
+  const py = v => y0 + alt/2 - (alt/2-8)*v/ymax;
+  ctx.save();
+  ctx.strokeStyle = '#E2E8E2'; ctx.lineWidth = 1;
+  for (let i=0;i<=8;i++){ const x=x0+larg*i/8; ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y0+alt); ctx.stroke(); }
+  ctx.strokeStyle = '#B9C4BA'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(x0,y0+alt/2); ctx.lineTo(x0+larg,y0+alt/2); ctx.stroke();
+  ctx.strokeStyle = '#7d8a7e';
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x0,y0+alt); ctx.stroke();
+  texto(ctx,rotY,x0-6,y0+10,{al:'right',tam:13,peso:700,cor:corY});
+  ctx.restore();
+  return {px,py};
+}
+
+/* ============================ relógio global ============================ */
+let ultimo = performance.now();
+const estado = {
+  mola:   {t:0, play:true},
+  circ:   {t:0, play:true},
+  ener:   {t:0, play:true},
+  pend:   {t:0, play:true},
+  comp:   {t:0, play:true}
+};
+let abaAtiva = 'mola';
+
+/* ============================ ABA 1 — MASSA-MOLA ============================ */
+const M = {m:0.68,k:65,A:0.11,fi:0,vel:1,rastro:[]};
+function lerMola(){
+  M.m  = +$('slM').value;  M.k = +$('slK').value;
+  M.A  = +$('slA').value/100; M.fi = faseRad(+$('slF').value);
+  M.vel= +$('slVel').value;
+  $('vlM').textContent = fmt(M.m,2)+' kg';
+  $('vlK').textContent = fmt(M.k,0)+' N/m';
+  $('vlA').textContent = fmt(M.A*100,1)+' cm';
+  $('vlF').textContent = rotuloFase(+$('slF').value);
+  $('vlVel').textContent = fmt(M.vel,2)+'×';
+}
+['slM','slK','slA','slF','slVel'].forEach(id=>$(id).addEventListener('input',()=>{ lerMola(); M.rastro.length=0; }));
+$('mPlay').onclick = () => { estado.mola.play = !estado.mola.play; $('mPlay').textContent = estado.mola.play?'Pausar':'Continuar'; };
+$('mReset').onclick = () => { estado.mola.t = 0; M.rastro.length = 0; };
+
+function desenhaMola(dt){
+  const w = Math.sqrt(M.k/M.m), T = TAU/w;
+  const st = estado.mola;
+  if (st.play) st.t += dt*M.vel;
+  const fase = w*st.t + M.fi;
+  const x = M.A*Math.cos(fase), v = -M.A*w*Math.sin(fase), a = -M.A*w*w*Math.cos(fase), F = -M.k*x;
+
+  /* ---- cena ---- */
+  const {ctx,W,H} = ajustaCanvas($('cvMola'));
+  const yCh = H-56, cx = W*0.56, esc = Math.min((W*0.40)/Math.max(M.A,0.02), 1400);
+  const bl = 52, px0 = cx + x*esc;
+
+  ctx.fillStyle = '#FAFCFA'; ctx.fillRect(0,0,W,H);
+  /* chão */
+  ctx.strokeStyle = '#6b7a6d'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(26,yCh); ctx.lineTo(W-14,yCh); ctx.stroke();
+  texto(ctx,'superfície sem atrito',W-16,yCh+20,{al:'right',tam:12,cor:'#6b7a6d'});
+  parede(ctx,30,yCh-96,yCh);
+
+  /* escala e pontos notáveis */
+  if ($('ckMarcas').checked){
+    ctx.save();
+    ctx.setLineDash([5,5]); ctx.strokeStyle = '#B9C4BA'; ctx.lineWidth = 1.4;
+    [-M.A,0,M.A].forEach(p=>{
+      const X = cx+p*esc;
+      ctx.beginPath(); ctx.moveTo(X,yCh-178); ctx.lineTo(X,yCh+6); ctx.stroke();
+    });
+    ctx.restore();
+    texto(ctx,'−xₘ',cx-M.A*esc,yCh+22,{al:'center',tam:14,peso:700,cor:'#5a655d'});
+    texto(ctx,'0',cx,yCh+22,{al:'center',tam:14,peso:700,cor:'#5a655d'});
+    texto(ctx,'+xₘ',cx+M.A*esc,yCh+22,{al:'center',tam:14,peso:700,cor:'#5a655d'});
+    /* seta da posição */
+    if (Math.abs(x*esc) > 6)
+      seta(ctx,cx,yCh-186,x*esc,0,'#0F7A1E','x = '+fmt(x,3)+' m',3);
+  }
+
+  /* rastro estroboscópico */
+  if ($('ckEstro').checked){
+    M.rastro.push(px0);
+    if (M.rastro.length > 70) M.rastro.shift();
+    M.rastro.forEach((p,i)=>{
+      ctx.save();
+      ctx.globalAlpha = 0.06 + 0.3*i/M.rastro.length;
+      ctx.fillStyle = '#9AA79C';
+      ctx.fillRect(p-bl/2, yCh-bl, bl, bl);
+      ctx.restore();
+    });
+  } else M.rastro.length = 0;
+
+  /* mola */
+  ctx.strokeStyle = '#8a7a52'; ctx.lineWidth = 3.2; ctx.lineJoin = 'round';
+  mola(ctx,32,yCh-bl/2,px0-bl/2,13,14);
+
+  /* bloco */
+  const g = ctx.createLinearGradient(0,yCh-bl,0,yCh);
+  g.addColorStop(0,'#4ECD5C'); g.addColorStop(1,'#1FA72E');
+  ctx.fillStyle = g; ctx.strokeStyle = '#0F7A1E'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(px0-bl/2, yCh-bl, bl, bl, 6); ctx.fill(); ctx.stroke();
+  texto(ctx,'m',px0,yCh-bl/2,{al:'center',bl:'middle',tam:19,peso:700,cor:'#fff'});
+
+  /* vetores */
+  const escV = 74/Math.max(M.A*w,0.05), escA = 74/Math.max(M.A*w*w,0.05), escF = 74/Math.max(M.k*M.A,0.05);
+  if ($('ckV').checked) seta(ctx,px0,yCh-bl-24, v*escV,0,'#1565C0','v = '+fmt(v,2)+' m/s');
+  if ($('ckA').checked) seta(ctx,px0,yCh-bl-62, a*escA,0,'#D9251D','a = '+fmt(a,2)+' m/s²');
+  if ($('ckF').checked) seta(ctx,px0,yCh-bl-100,F*escF,0,'#E07B00','F = '+fmt(F,2)+' N');
+
+  /* ---- gráficos ---- */
+  const G = ajustaCanvas($('cvGraf'));
+  const gx = 58, gw = G.W-78, ah = (G.H-30)/3;
+  const dados = [
+    {rot:'x (m)',   cor:'#0F7A1E', amp:M.A,       f:p=>M.A*Math.cos(p)},
+    {rot:'v (m/s)', cor:'#1565C0', amp:M.A*w,     f:p=>-M.A*w*Math.sin(p)},
+    {rot:'a (m/s²)',cor:'#D9251D', amp:M.A*w*w,   f:p=>-M.A*w*w*Math.cos(p)}
+  ];
+  const ciclos = 2, tmax = ciclos*T, tAtual = ((st.t % T)+T)%T;
+  dados.forEach((d,i)=>{
+    const y0 = 8+i*ah;
+    const {px,py} = eixos(G.ctx,gx,y0,gw,ah-14,tmax,d.amp*1.12,d.rot,d.cor);
+    G.ctx.save();
+    G.ctx.strokeStyle = d.cor; G.ctx.lineWidth = 2.4; G.ctx.beginPath();
+    for (let j=0;j<=280;j++){
+      const t = tmax*j/280, val = d.f(w*t + M.fi);
+      j ? G.ctx.lineTo(px(t),py(val)) : G.ctx.moveTo(px(t),py(val));
+    }
+    G.ctx.stroke();
+    /* marcador do instante atual */
+    for (let c=0;c<ciclos;c++){
+      const tm = tAtual + c*T;
+      if (tm > tmax) continue;
+      const X = px(tm), Y = py(d.f(w*tm + M.fi));
+      G.ctx.setLineDash([4,4]); G.ctx.strokeStyle = '#9AA79C'; G.ctx.lineWidth = 1.2;
+      G.ctx.beginPath(); G.ctx.moveTo(X,y0); G.ctx.lineTo(X,y0+ah-14); G.ctx.stroke();
+      G.ctx.setLineDash([]);
+      G.ctx.fillStyle = d.cor; G.ctx.beginPath(); G.ctx.arc(X,Y,5.2,0,TAU); G.ctx.fill();
+      G.ctx.strokeStyle = '#fff'; G.ctx.lineWidth = 1.8; G.ctx.stroke();
+    }
+    G.ctx.restore();
+    if (i === 2){
+      for (let c=0;c<=ciclos;c++)
+        texto(G.ctx, c===0?'0':(c===1?'T':c+'T'), px(c*T), y0+ah-2,{al:'center',tam:12,cor:'#5a655d'});
+    }
+  });
+
+  /* ---- leituras ---- */
+  $('ldT').textContent    = fmt(st.t,2)+' s';
+  $('ldFase').textContent = fmt(((fase%TAU)+TAU)%TAU,2)+' rad';
+  $('ldX').textContent    = fmt(x,3)+' m';
+  $('ldV').textContent    = fmt(v,3)+' m/s';
+  $('ldA').textContent    = fmt(a,2)+' m/s²';
+  $('ldForca').textContent= fmt(F,2)+' N';
+  $('ldW').textContent    = fmt(w,2)+' rad/s';
+  $('ldPer').textContent  = fmt(T,3)+' s';
+  $('ldFreq').textContent = fmt(1/T,2)+' Hz';
+  $('ldVm').textContent   = fmt(M.A*w,3)+' m/s';
+  $('ldAm').textContent   = fmt(M.A*w*w,2)+' m/s²';
+  const sf = +$('slF').value;
+  $('eqX').innerHTML = 'x(t) = <b>'+fmt(M.A,3)+'</b> cos(<b>'+fmt(w,2)+'</b> t'+(sf?' + '+rotuloFase(sf):'')+')';
+}
+
+/* ============================ ABA 2 — CÍRCULO DE REFERÊNCIA ============================ */
+const C = {A:0.10,w:2,fi:0};
+function lerCirc(){
+  C.A = +$('slCA').value/100; C.w = +$('slCW').value; C.fi = faseRad(+$('slCF').value);
+  $('vlCA').textContent = fmt(C.A*100,1)+' cm';
+  $('vlCW').textContent = fmt(C.w,1)+' rad/s';
+  $('vlCF').textContent = rotuloFase(+$('slCF').value);
+}
+['slCA','slCW','slCF'].forEach(id=>$(id).addEventListener('input',lerCirc));
+$('cPlay').onclick = () => { estado.circ.play = !estado.circ.play; $('cPlay').textContent = estado.circ.play?'Pausar':'Continuar'; };
+$('cReset').onclick = () => { estado.circ.t = 0; };
+
+function desenhaCirc(dt){
+  const st = estado.circ;
+  if (st.play) st.t += dt;
+  const fase = C.w*st.t + C.fi;
+  const x = C.A*Math.cos(fase), v = -C.A*C.w*Math.sin(fase), a = -C.A*C.w*C.w*Math.cos(fase);
+  const {ctx,W,H} = ajustaCanvas($('cvCirc'));
+  ctx.fillStyle = '#FAFCFA'; ctx.fillRect(0,0,W,H);
+
+  const usaG = $('ckCG').checked;
+  const R = Math.min(H*0.40, (usaG ? W*0.27 : W*0.38));
+  const cx = usaG ? 34+R+22 : W/2, cy = H*0.50;
+  const esc = R/C.A;
+
+  /* circunferência */
+  ctx.save();
+  ctx.strokeStyle = '#C8D3C9'; ctx.lineWidth = 1.6; ctx.setLineDash([5,5]);
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,TAU); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = '#B9C4BA'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(cx-R-26,cy); ctx.lineTo(cx+R+26,cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx,cy-R-26); ctx.lineTo(cx,cy+R+26); ctx.stroke();
+  ctx.restore();
+
+  const Px = cx + R*Math.cos(fase), Py = cy - R*Math.sin(fase);
+
+  /* ângulo de fase */
+  ctx.save();
+  ctx.fillStyle = 'rgba(31,167,46,.13)';
+  ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,R*0.3,0,-fase,true); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#1FA72E'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx,cy,R*0.3,0,-fase,true); ctx.stroke();
+  ctx.restore();
+  const fm = ((fase%TAU)+TAU)%TAU;
+  texto(ctx,'ωt + φ', cx + R*0.42*Math.cos(fm/2), cy - R*0.42*Math.sin(fm/2),
+        {al:'center',bl:'middle',tam:14,peso:700,cor:'#0F7A1E',halo:true});
+
+  /* raio e projeção */
+  ctx.save();
+  ctx.strokeStyle = '#7d8a7e'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(Px,Py); ctx.stroke();
+  ctx.setLineDash([4,4]); ctx.strokeStyle = '#D9251D'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(Px,Py); ctx.lineTo(Px,cy); ctx.stroke();
+  ctx.restore();
+
+  /* vetores no círculo */
+  if ($('ckCV').checked){
+    const vx = -C.A*C.w*Math.sin(fase), vy = -C.A*C.w*Math.cos(fase);
+    const e = (R*0.55)/Math.max(C.A*C.w,0.01);
+    seta(ctx,Px,Py,vx*e,vy*e,'#1565C0','vₘ = ωxₘ',3.2);
+    seta(ctx,Px,cy,vx*e,0,'#1565C0','',3.2);
+  }
+  if ($('ckCA').checked){
+    const ax = -C.A*C.w*C.w*Math.cos(fase), ay = C.A*C.w*C.w*Math.sin(fase);
+    const e = (R*0.5)/Math.max(C.A*C.w*C.w,0.01);
+    seta(ctx,Px,Py,ax*e,ay*e,'#D9251D','aₘ = ω²xₘ',3.2);
+    seta(ctx,Px,cy,ax*e,0,'#D9251D','',3.2);
+  }
+
+  /* partículas */
+  ctx.fillStyle = '#0F7A1E'; ctx.beginPath(); ctx.arc(Px,Py,9,0,TAU); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  texto(ctx,"P′",Px+14,Py-12,{tam:15,peso:700,cor:'#0F7A1E',halo:true});
+  ctx.fillStyle = '#D9251D'; ctx.beginPath(); ctx.arc(Px,cy,8,0,TAU); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  texto(ctx,'P',Px,cy+26,{al:'center',tam:15,peso:700,cor:'#D9251D',halo:true});
+  texto(ctx,'xₘ',cx+R*0.55,cy+19,{al:'center',tam:13,peso:700,cor:'#5a655d',halo:true});
+
+  /* gráfico acompanhando */
+  if (usaG){
+    const gx = cx+R+46, gw = W-gx-14, T = TAU/C.w;
+    const py = val => cy - (R/ (C.A*1.1))*val;
+    ctx.save();
+    ctx.strokeStyle = '#E2E8E2'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(gx,cy); ctx.lineTo(gx+gw,cy); ctx.stroke();
+    ctx.strokeStyle = '#B9C4BA';
+    ctx.beginPath(); ctx.moveTo(gx,cy-R-10); ctx.lineTo(gx,cy+R+10); ctx.stroke();
+    /* curva: tempo cresce para a direita a partir do instante atual */
+    ctx.strokeStyle = '#D9251D'; ctx.lineWidth = 2.4; ctx.beginPath();
+    const tjan = 2*T;
+    for (let j=0;j<=320;j++){
+      const tt = tjan*j/320;
+      const val = C.A*Math.cos(C.w*(st.t+tt) + C.fi);
+      const X = gx + gw*j/320;
+      j ? ctx.lineTo(X,py(val)) : ctx.moveTo(X,py(val));
+    }
+    ctx.stroke();
+    ctx.setLineDash([4,4]); ctx.strokeStyle = '#9AA79C'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(Px,cy); ctx.lineTo(gx,py(x)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#D9251D'; ctx.beginPath(); ctx.arc(gx,py(x),6,0,TAU); ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=1.8; ctx.stroke();
+    ctx.restore();
+    texto(ctx,'x',gx-8,cy-R-14,{tam:13,peso:700,cor:'#D9251D',al:'right'});
+    texto(ctx,'tempo →',gx+gw,cy+R+24,{al:'right',tam:12,cor:'#5a655d'});
+  }
+
+  $('ldCFase').textContent = fmt(fm,2)+' rad';
+  $('ldCGrau').textContent = fmt(fm*180/PI,0).replace(',0','')+'°';
+  $('ldCX').textContent = fmt(x,3)+' m';
+  $('ldCV').textContent = fmt(v,3)+' m/s';
+  $('ldCA').textContent = fmt(a,3)+' m/s²';
+  $('ldCT').textContent = fmt(TAU/C.w,2)+' s';
+}
+
+/* ============================ ABA 3 — CONSTANTE DE FASE ============================ */
+const Fz = {A:0.10,T:2,fi:0};
+function lerFase(){
+  Fz.A = +$('slFA').value/100; Fz.T = +$('slFT').value; Fz.fi = faseRad(+$('slFF').value);
+  $('vlFA').textContent = fmt(Fz.A*100,1)+' cm';
+  $('vlFT').textContent = fmt(Fz.T,2)+' s';
+  $('vlFF').textContent = rotuloFase(+$('slFF').value);
+  const w = TAU/Fz.T, x0 = Fz.A*Math.cos(Fz.fi), v0 = -Fz.A*w*Math.sin(Fz.fi);
+  $('ldF0X').textContent = fmt(x0,3)+' m';
+  $('ldF0V').textContent = fmt(v0,3)+' m/s';
+  $('ldF0S').textContent = Math.abs(v0)<1e-3 ? 'em repouso' : (v0>0 ? 'sentido +x' : 'sentido −x');
+  $('ldF0W').textContent = fmt(w,2)+' rad/s';
+  const sf = +$('slFF').value;
+  $('eqFase').innerHTML = 'x(t) = <b>'+fmt(Fz.A,3)+'</b> cos(<b>'+fmt(w,2)+'</b> t'+
+    (sf ? (sf<0?' − ':' + ')+rotuloFase(Math.abs(sf)) : '')+')';
+}
+['slFA','slFT','slFF'].forEach(id=>$(id).addEventListener('input',lerFase));
+document.querySelectorAll('.bf').forEach(b=>b.onclick=()=>{ $('slFF').value = b.dataset.f; lerFase(); });
+
+function desenhaFase(){
+  const {ctx,W,H} = ajustaCanvas($('cvFase'));
+  ctx.fillStyle = '#FAFCFA'; ctx.fillRect(0,0,W,H);
+  const gx = 56, gw = W-76, gy = 16, gh = H-54;
+  const tmax = 4.5, Amax = 0.17;
+  const px = t => gx + gw*t/tmax, py = v => gy+gh/2 - (gh/2-10)*v/Amax;
+
+  ctx.save();
+  ctx.strokeStyle = '#E2E8E2'; ctx.lineWidth = 1;
+  for (let t=0;t<=tmax;t+=0.5){ ctx.beginPath(); ctx.moveTo(px(t),gy); ctx.lineTo(px(t),gy+gh); ctx.stroke(); }
+  ctx.strokeStyle = '#B9C4BA'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(gx,py(0)); ctx.lineTo(gx+gw,py(0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(gx,gy); ctx.lineTo(gx,gy+gh); ctx.stroke();
+  ctx.restore();
+  for (let t=0;t<=tmax;t+=1) texto(ctx,fmt(t,0).replace(',0','')+' s',px(t),gy+gh+20,{al:'center',tam:12,cor:'#5a655d'});
+  texto(ctx,'x (cm)',gx-8,gy+8,{al:'right',tam:13,peso:700,cor:'#2B2B2B'});
+  [-0.10,0.10].forEach(v=>texto(ctx,fmt(v*100,0).replace(',0','').replace('-','−'),gx-8,py(v)+4,{al:'right',tam:12,cor:'#5a655d'}));
+
+  /* curva de referência */
+  ctx.save();
+  ctx.strokeStyle = '#9AA79C'; ctx.lineWidth = 2.2; ctx.setLineDash([7,5]); ctx.beginPath();
+  for (let j=0;j<=400;j++){ const t=tmax*j/400, v=0.10*Math.cos(TAU/2*t); j?ctx.lineTo(px(t),py(v)):ctx.moveTo(px(t),py(v)); }
+  ctx.stroke(); ctx.restore();
+
+  /* curva controlada */
+  const w = TAU/Fz.T;
+  ctx.save();
+  ctx.strokeStyle = '#D9251D'; ctx.lineWidth = 3; ctx.beginPath();
+  for (let j=0;j<=400;j++){ const t=tmax*j/400, v=Fz.A*Math.cos(w*t+Fz.fi); j?ctx.lineTo(px(t),py(v)):ctx.moveTo(px(t),py(v)); }
+  ctx.stroke(); ctx.restore();
+
+  /* marcador em t=0 */
+  const x0 = Fz.A*Math.cos(Fz.fi);
+  ctx.fillStyle = '#D9251D'; ctx.beginPath(); ctx.arc(px(0),py(x0),7,0,TAU); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  texto(ctx,'t = 0',px(0)+12,py(x0)-14,{tam:13,peso:700,cor:'#D9251D',halo:true});
+
+  /* eixo com a partícula em t=0 */
+  const E = ajustaCanvas($('cvFaseEixo'));
+  E.ctx.fillStyle = '#FAFCFA'; E.ctx.fillRect(0,0,E.W,E.H);
+  const ex = E.W/2, ey = E.H*0.56, R = Math.min(E.W*0.33, 230);
+  E.ctx.save();
+  E.ctx.strokeStyle = '#7d8a7e'; E.ctx.lineWidth = 2.4;
+  E.ctx.beginPath(); E.ctx.moveTo(ex-R-30,ey); E.ctx.lineTo(ex+R+30,ey); E.ctx.stroke();
+  E.ctx.setLineDash([5,5]); E.ctx.strokeStyle = '#C8D3C9'; E.ctx.lineWidth = 1.4;
+  [-R,0,R].forEach(d=>{ E.ctx.beginPath(); E.ctx.moveTo(ex+d,ey-34); E.ctx.lineTo(ex+d,ey+10); E.ctx.stroke(); });
+  E.ctx.restore();
+  texto(E.ctx,'−xₘ',ex-R,ey+28,{al:'center',tam:14,peso:700,cor:'#5a655d'});
+  texto(E.ctx,'0',ex,ey+28,{al:'center',tam:14,peso:700,cor:'#5a655d'});
+  texto(E.ctx,'+xₘ',ex+R,ey+28,{al:'center',tam:14,peso:700,cor:'#5a655d'});
+  const pxp = ex + R*Math.cos(Fz.fi);
+  const v0 = -Fz.A*w*Math.sin(Fz.fi);
+  if (Math.abs(v0) > 1e-3) seta(E.ctx,pxp,ey-52,Math.sign(v0)*Math.min(90,Math.abs(v0)*70),0,'#1565C0','v(0)');
+  E.ctx.fillStyle = '#D9251D'; E.ctx.beginPath(); E.ctx.arc(pxp,ey,12,0,TAU); E.ctx.fill();
+  E.ctx.strokeStyle = '#fff'; E.ctx.lineWidth = 2.5; E.ctx.stroke();
+  texto(E.ctx,'φ = '+rotuloFase(+$('slFF').value),ex,22,{al:'center',tam:16,peso:700,cor:'#0F7A1E'});
+}
+
+/* ============================ ABA 4 — ENERGIA ============================ */
+const En = {m:0.5,k:40,A:0.12};
+function lerEner(){
+  En.m = +$('slEM').value; En.k = +$('slEK').value; En.A = +$('slEA').value/100;
+  $('vlEM').textContent = fmt(En.m,2)+' kg';
+  $('vlEK').textContent = fmt(En.k,0)+' N/m';
+  $('vlEA').textContent = fmt(En.A*100,1)+' cm';
+}
+['slEM','slEK','slEA'].forEach(id=>$(id).addEventListener('input',lerEner));
+$('ePlay').onclick = () => { estado.ener.play = !estado.ener.play; $('ePlay').textContent = estado.ener.play?'Pausar':'Continuar'; };
+$('eReset').onclick = () => { estado.ener.t = 0; };
+
+function desenhaEner(dt){
+  const st = estado.ener;
+  if (st.play) st.t += dt;
+  const w = Math.sqrt(En.k/En.m), T = TAU/w;
+  const x = En.A*Math.cos(w*st.t), v = -En.A*w*Math.sin(w*st.t);
+  const U = 0.5*En.k*x*x, K = 0.5*En.m*v*v, E = 0.5*En.k*En.A*En.A;
+
+  /* cena + barras */
+  const {ctx,W,H} = ajustaCanvas($('cvEner'));
+  ctx.fillStyle = '#FAFCFA'; ctx.fillRect(0,0,W,H);
+  const larguraCena = W*0.56;
+  const yCh = H-52, cx = larguraCena*0.60, esc = (larguraCena*0.34)/Math.max(En.A,0.02), bl = 44;
+  const px0 = cx + x*esc;
+  ctx.strokeStyle = '#6b7a6d'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(22,yCh); ctx.lineTo(larguraCena,yCh); ctx.stroke();
+  parede(ctx,26,yCh-84,yCh);
+  ctx.strokeStyle = '#8a7a52'; ctx.lineWidth = 3; mola(ctx,28,yCh-bl/2,px0-bl/2,12,12);
+  const g2 = ctx.createLinearGradient(0,yCh-bl,0,yCh);
+  g2.addColorStop(0,'#4ECD5C'); g2.addColorStop(1,'#1FA72E');
+  ctx.fillStyle = g2; ctx.strokeStyle = '#0F7A1E'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(px0-bl/2,yCh-bl,bl,bl,5); ctx.fill(); ctx.stroke();
+  if (Math.abs(v) > 0.01) seta(ctx,px0,yCh-bl-14,v*(60/Math.max(En.A*w,0.05)),0,'#1565C0','v');
+  ctx.save(); ctx.setLineDash([4,4]); ctx.strokeStyle='#C8D3C9'; ctx.lineWidth=1.3;
+  [-En.A,0,En.A].forEach(p=>{ const X=cx+p*esc; ctx.beginPath(); ctx.moveTo(X,yCh-92); ctx.lineTo(X,yCh); ctx.stroke(); });
+  ctx.restore();
+
+  /* barras */
+  const bx = larguraCena+32, bw = Math.min(70,(W-bx-40)/3.4), gap = bw*0.45, bAlt = H-80, by = H-36;
+  const barras = [
+    {rot:'K', val:K, cor:'#1565C0'},
+    {rot:'U', val:U, cor:'#E07B00'},
+    {rot:'E', val:E, cor:'#0F7A1E'}
+  ];
+  barras.forEach((b,i)=>{
+    const X = bx + i*(bw+gap);
+    ctx.fillStyle = '#EDF1ED'; ctx.beginPath(); ctx.roundRect(X,by-bAlt,bw,bAlt,5); ctx.fill();
+    const h = bAlt*Math.min(b.val/E,1);
+    ctx.fillStyle = b.cor; ctx.beginPath(); ctx.roundRect(X,by-h,bw,h,5); ctx.fill();
+    texto(ctx,b.rot,X+bw/2,by+18,{al:'center',tam:15,peso:700,cor:b.cor});
+    texto(ctx,fmt(b.val,3)+' J',X+bw/2,by-h-8,{al:'center',tam:12,peso:700,cor:b.cor,halo:true});
+  });
+  texto(ctx,'Energias',bx,20,{tam:14,peso:700,cor:'#0F7A1E'});
+
+  /* poço de potencial */
+  const P = ajustaCanvas($('cvPoco'));
+  P.ctx.fillStyle = '#FAFCFA'; P.ctx.fillRect(0,0,P.W,P.H);
+  const pgx = 60, pgw = P.W-90, pgy = 18, pgh = P.H-52;
+  const xmax = En.A*1.2;
+  const qx = xx => pgx + pgw*(xx+xmax)/(2*xmax);
+  const qy = uu => pgy+pgh - pgh*uu/(E*1.55);
+  P.ctx.save();
+  P.ctx.strokeStyle='#B9C4BA'; P.ctx.lineWidth=1.3;
+  P.ctx.beginPath(); P.ctx.moveTo(pgx,pgy); P.ctx.lineTo(pgx,pgy+pgh); P.ctx.lineTo(pgx+pgw,pgy+pgh); P.ctx.stroke();
+  P.ctx.restore();
+  /* parábola */
+  P.ctx.save(); P.ctx.strokeStyle='#E07B00'; P.ctx.lineWidth=2.6; P.ctx.beginPath();
+  for (let j=0;j<=200;j++){ const xx=-xmax+2*xmax*j/200, uu=0.5*En.k*xx*xx; j?P.ctx.lineTo(qx(xx),qy(uu)):P.ctx.moveTo(qx(xx),qy(uu)); }
+  P.ctx.stroke(); P.ctx.restore();
+  /* nível E */
+  P.ctx.save(); P.ctx.strokeStyle='#0F7A1E'; P.ctx.lineWidth=2.2; P.ctx.setLineDash([8,5]);
+  P.ctx.beginPath(); P.ctx.moveTo(pgx,qy(E)); P.ctx.lineTo(pgx+pgw,qy(E)); P.ctx.stroke(); P.ctx.restore();
+  texto(P.ctx,'E = '+fmt(E,3)+' J',pgx+pgw,qy(E)-9,{al:'right',tam:13,peso:700,cor:'#0F7A1E',halo:true});
+  texto(P.ctx,'U(x)',pgx+10,pgy+16,{tam:14,peso:700,cor:'#E07B00',halo:true});
+  /* pontos de retorno */
+  [-En.A,En.A].forEach(p=>{
+    P.ctx.save(); P.ctx.setLineDash([3,4]); P.ctx.strokeStyle='#9AA79C'; P.ctx.lineWidth=1.2;
+    P.ctx.beginPath(); P.ctx.moveTo(qx(p),qy(E)); P.ctx.lineTo(qx(p),pgy+pgh); P.ctx.stroke(); P.ctx.restore();
+    texto(P.ctx,(p<0?'−':'+')+'xₘ',qx(p),pgy+pgh+18,{al:'center',tam:13,peso:700,cor:'#5a655d'});
+  });
+  /* barra K/U na posição atual */
+  P.ctx.save();
+  P.ctx.strokeStyle = '#1565C0'; P.ctx.lineWidth = 7; P.ctx.lineCap='round';
+  P.ctx.beginPath(); P.ctx.moveTo(qx(x),qy(U)); P.ctx.lineTo(qx(x),qy(E)); P.ctx.stroke();
+  P.ctx.restore();
+  texto(P.ctx,'K',qx(x)+12,(qy(U)+qy(E))/2+5,{tam:14,peso:700,cor:'#1565C0',halo:true});
+  P.ctx.fillStyle = '#D9251D'; P.ctx.beginPath(); P.ctx.arc(qx(x),qy(U),8,0,TAU); P.ctx.fill();
+  P.ctx.strokeStyle='#fff'; P.ctx.lineWidth=2; P.ctx.stroke();
+  texto(P.ctx,'x',pgx+pgw,pgy+pgh+18,{al:'right',tam:13,peso:700,cor:'#2B2B2B'});
+
+  $('ldEX').textContent = fmt(x,3)+' m';
+  $('ldEV').textContent = fmt(v,3)+' m/s';
+  $('ldEK').textContent = fmt(K,3)+' J';
+  $('ldEU').textContent = fmt(U,3)+' J';
+  $('ldEE').textContent = fmt(K+U,3)+' J';
+}
+
+/* ============================ ABA 5 — PÊNDULO ============================ */
+const Pd = {L:1,m:0.5,th0:15*PI/180,g:9.8,th:15*PI/180,om:0};
+function lerPend(reinicia){
+  Pd.L = +$('slPL').value; Pd.m = +$('slPM').value;
+  Pd.th0 = (+$('slPT').value)*PI/180; Pd.g = +$('slPG').value;
+  $('vlPL').textContent = fmt(Pd.L,2)+' m';
+  $('vlPM').textContent = fmt(Pd.m,2)+' kg';
+  $('vlPT').textContent = (+$('slPT').value)+'°';
+  $('vlPG').textContent = fmt(Pd.g,2)+' m/s²';
+  if (reinicia !== false){ Pd.th = Pd.th0; Pd.om = 0; estado.pend.t = 0; }
+}
+['slPL','slPM','slPT','slPG'].forEach(id=>$(id).addEventListener('input',()=>lerPend(id!=='slPM')));
+document.querySelectorAll('.bg').forEach(b=>b.onclick=()=>{ $('slPG').value=b.dataset.g; lerPend(true); });
+$('pPlay').onclick = () => { estado.pend.play = !estado.pend.play; $('pPlay').textContent = estado.pend.play?'Pausar':'Continuar'; };
+$('pReset').onclick = () => lerPend(true);
+
+/* período exato pela série de Bernoulli (termos até θ₀⁶) */
+function periodoReal(L,g,th0){
+  const T0 = TAU*Math.sqrt(L/g), s = Math.sin(th0/2);
+  return T0*(1 + (1/4)*s**2 + (9/64)*s**4 + (25/256)*s**6 + (1225/16384)*s**8);
+}
+function passoPendulo(dt){
+  const f = (th) => -(Pd.g/Pd.L)*Math.sin(th);
+  const h = Math.min(dt,0.02);
+  let n = Math.ceil(dt/h), hh = dt/n;
+  for (let i=0;i<n;i++){
+    const k1o = Pd.om,                 k1a = f(Pd.th);
+    const k2o = Pd.om + hh/2*k1a,      k2a = f(Pd.th + hh/2*k1o);
+    const k3o = Pd.om + hh/2*k2a,      k3a = f(Pd.th + hh/2*k2o);
+    const k4o = Pd.om + hh*k3a,        k4a = f(Pd.th + hh*k3o);
+    Pd.th += hh/6*(k1o + 2*k2o + 2*k3o + k4o);
+    Pd.om += hh/6*(k1a + 2*k2a + 2*k3a + k4a);
+  }
+}
+const histPend = [];
+function desenhaPend(dt){
+  const st = estado.pend;
+  if (st.play){ passoPendulo(dt); st.t += dt; }
+  const w0 = Math.sqrt(Pd.g/Pd.L), T0 = TAU/w0, Tr = periodoReal(Pd.L,Pd.g,Pd.th0);
+  const thA = Pd.th0*Math.cos(w0*st.t);
+
+  const {ctx,W,H} = ajustaCanvas($('cvPend'));
+  ctx.fillStyle = '#FAFCFA'; ctx.fillRect(0,0,W,H);
+  const ox = W/2, oy = 44;
+  const R = Math.min(H-182, W*0.32);
+  /* suporte */
+  ctx.save(); ctx.fillStyle = '#6b7a6d'; ctx.fillRect(ox-70,oy-14,140,10);
+  ctx.strokeStyle='#6b7a6d'; ctx.lineWidth=2;
+  for (let i=-60;i<=60;i+=14){ ctx.beginPath(); ctx.moveTo(ox+i,oy-14); ctx.lineTo(ox+i-9,oy-24); ctx.stroke(); }
+  ctx.restore();
+  /* vertical e arco */
+  ctx.save(); ctx.setLineDash([5,5]); ctx.strokeStyle='#C8D3C9'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(ox,oy+R+30); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.strokeStyle='#D7E3D8'; ctx.lineWidth=1.6; ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.arc(ox,oy,R,PI/2-Pd.th0,PI/2+Pd.th0); ctx.stroke(); ctx.restore();
+  /* ângulo */
+  ctx.save(); ctx.fillStyle='rgba(31,167,46,.14)';
+  ctx.beginPath(); ctx.moveTo(ox,oy); ctx.arc(ox,oy,R*0.26,PI/2,PI/2-Pd.th,Pd.th>0);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+  texto(ctx,'θ',ox + R*0.33*Math.sin(Pd.th/2), oy + R*0.33*Math.cos(Pd.th/2),
+        {al:'center',bl:'middle',tam:16,peso:700,cor:'#0F7A1E',halo:true});
+
+  const bx = ox + R*Math.sin(Pd.th), by = oy + R*Math.cos(Pd.th);
+  /* fantasma harmônico */
+  if ($('ckPFantasma').checked){
+    const fx = ox + R*Math.sin(thA), fy = oy + R*Math.cos(thA);
+    ctx.save(); ctx.globalAlpha = .45;
+    ctx.strokeStyle='#D9251D'; ctx.lineWidth=2; ctx.setLineDash([6,4]);
+    ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(fx,fy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#D9251D'; ctx.beginPath(); ctx.arc(fx,fy,17,0,TAU); ctx.fill();
+    ctx.restore();
+    texto(ctx,'tracejado vermelho: aproximação harmônica',14,H-12,{tam:12,peso:600,cor:'#D9251D'});
+  }
+  /* fio e bob */
+  ctx.strokeStyle = '#5a655d'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(bx,by); ctx.stroke();
+  const gb = ctx.createRadialGradient(bx-6,by-6,2,bx,by,20);
+  gb.addColorStop(0,'#6FD97B'); gb.addColorStop(1,'#13841F');
+  ctx.fillStyle = gb; ctx.beginPath(); ctx.arc(bx,by,19,0,TAU); ctx.fill();
+  ctx.strokeStyle='#0F7A1E'; ctx.lineWidth=2; ctx.stroke();
+
+  /* forças */
+  const P = Pd.m*Pd.g, escF = Math.min(86/Math.max(P,0.5), 20);
+  const sen = Math.sin(Pd.th), cos = Math.cos(Pd.th);
+  if ($('ckPF').checked){
+    const Pt  = -P*sen;                          /* componente tangencial do peso */
+    const Pn  =  P*cos;                          /* componente radial do peso */
+    const Tr2 =  P*cos + Pd.m*Pd.L*Pd.om*Pd.om;  /* tração no fio */
+    const tx = cos, ty = -sen;                   /* versor tangencial */
+    seta(ctx,bx,by, Pn*escF*sen, Pn*escF*cos,'#8a8a8a','',3);
+    texto(ctx,'P\u2099', bx+Pn*escF*sen+20, by+Pn*escF*cos+6,{tam:14,peso:700,cor:'#8a8a8a',halo:true});
+    seta(ctx,bx,by, Pt*escF*tx, Pt*escF*ty,'#E07B00','',3.4);
+    if (Math.abs(Pt*escF) > 12)
+      texto(ctx,'P\u209C', bx+Pt*escF*tx, by+Pt*escF*ty-16,{al:'center',tam:14,peso:700,cor:'#E07B00',halo:true});
+    seta(ctx,bx,by, 0, P*escF,'#6A3FA0','',3.4);
+    texto(ctx,'P = mg', bx, by+P*escF+20,{al:'center',tam:14,peso:700,cor:'#6A3FA0',halo:true});
+    seta(ctx,bx,by,-Tr2*escF*sen,-Tr2*escF*cos,'#1FA72E','',3.4);
+    texto(ctx,'T', bx-Tr2*escF*sen-18, by-Tr2*escF*cos+4,{al:'center',tam:15,peso:700,cor:'#1FA72E',halo:true});
+  }
+  if ($('ckPV').checked){
+    const vlin = Pd.om*Pd.L, e = 48/Math.max(Pd.th0*w0*Pd.L,0.05);
+    const vx = vlin*e*cos, vy = -vlin*e*sen;
+    seta(ctx,bx,by,vx,vy,'#1565C0','',3.4);
+    if (Math.hypot(vx,vy) > 12)
+      texto(ctx,'v', bx+vx, by+vy+22,{al:'center',tam:15,peso:700,cor:'#1565C0',halo:true});
+  }
+  texto(ctx,'L = '+fmt(Pd.L,2)+' m', ox + R*0.5*Math.sin(Pd.th) + 14, oy + R*0.5*Math.cos(Pd.th),
+        {tam:13,peso:700,cor:'#5a655d',halo:true});
+
+  /* gráfico θ(t) */
+  histPend.push({t:st.t, r:Pd.th*180/PI, a:thA*180/PI});
+  const janela = Math.max(4*T0, 4);
+  while (histPend.length && histPend[0].t < st.t - janela) histPend.shift();
+  const G = ajustaCanvas($('cvPendG'));
+  G.ctx.fillStyle = '#FAFCFA'; G.ctx.fillRect(0,0,G.W,G.H);
+  const gx = 56, gw = G.W-76, gy = 14, gh = G.H-42;
+  const amp = Math.max(Pd.th0*180/PI*1.15, 5);
+  const t0 = Math.max(0, st.t-janela);
+  const qx = t => gx + gw*(t-t0)/janela, qy = a => gy+gh/2 - (gh/2-6)*a/amp;
+  G.ctx.save(); G.ctx.strokeStyle='#B9C4BA'; G.ctx.lineWidth=1.3;
+  G.ctx.beginPath(); G.ctx.moveTo(gx,qy(0)); G.ctx.lineTo(gx+gw,qy(0)); G.ctx.stroke();
+  G.ctx.beginPath(); G.ctx.moveTo(gx,gy); G.ctx.lineTo(gx,gy+gh); G.ctx.stroke(); G.ctx.restore();
+  texto(G.ctx,'θ (°)',gx-8,gy+12,{al:'right',tam:13,peso:700,cor:'#2B2B2B'});
+  const th0g = Pd.th0*180/PI;
+  G.ctx.save(); G.ctx.setLineDash([4,4]); G.ctx.strokeStyle='#D7E3D8'; G.ctx.lineWidth=1.2;
+  [th0g,-th0g].forEach(v=>{ G.ctx.beginPath(); G.ctx.moveTo(gx,qy(v)); G.ctx.lineTo(gx+gw,qy(v)); G.ctx.stroke(); });
+  G.ctx.restore();
+  texto(G.ctx,'+θ₀ = '+fmt(th0g,0).replace(',0','')+'°',gx+gw-4,qy(th0g)-6,{al:'right',tam:12,peso:700,cor:'#7d8a7e'});
+  texto(G.ctx,'−θ₀',gx+gw-4,qy(-th0g)+16,{al:'right',tam:12,peso:700,cor:'#7d8a7e'});
+  if ($('ckPFantasma').checked){
+    G.ctx.save(); G.ctx.strokeStyle='#D9251D'; G.ctx.lineWidth=2; G.ctx.setLineDash([6,4]); G.ctx.beginPath();
+    histPend.forEach((p,i)=> i?G.ctx.lineTo(qx(p.t),qy(p.a)):G.ctx.moveTo(qx(p.t),qy(p.a)));
+    G.ctx.stroke(); G.ctx.restore();
+  }
+  G.ctx.save(); G.ctx.strokeStyle='#0F7A1E'; G.ctx.lineWidth=2.8; G.ctx.beginPath();
+  histPend.forEach((p,i)=> i?G.ctx.lineTo(qx(p.t),qy(p.r)):G.ctx.moveTo(qx(p.t),qy(p.r)));
+  G.ctx.stroke(); G.ctx.restore();
+  texto(G.ctx,'tempo →',gx+gw,gy+gh+20,{al:'right',tam:12,cor:'#5a655d'});
+
+  $('ldPW').textContent  = fmt(w0,2)+' rad/s';
+  $('ldPT0').textContent = fmt(T0,3)+' s';
+  $('ldPTr').textContent = fmt(Tr,3)+' s';
+  $('ldPTh').textContent = (+$('slPT').value);
+  $('ldPErr').textContent= '+'+fmt((Tr/T0-1)*100,2)+' %';
+  $('ldPTa').textContent = fmt(Pd.th*180/PI,1)+'°';
+}
+
+/* ============================ ABA 6 — COMPARAR ============================ */
+const OSC = [
+  {m:1,k:40,A:0.12,cor:'#0F7A1E'},
+  {m:1,k:40,A:0.08,cor:'#1565C0'},
+  {m:1,k:40,A:0.05,cor:'#E07B00'}
+];
+function montaCtlComp(){
+  const box = $('ctlComp'); box.innerHTML = '';
+  OSC.forEach((o,i)=>{
+    const d = document.createElement('div');
+    d.style.cssText = 'border-left:4px solid '+o.cor+';padding-left:9px;margin-bottom:12px';
+    d.innerHTML = `
+      <div style="font-weight:700;color:${o.cor};font-size:.88rem;margin-bottom:5px">Oscilador ${i+1}</div>
+      <label class="ctl" style="margin-bottom:7px">
+        <span class="lin"><span class="nome">m</span><span class="val" id="vlKM${i}">${fmt(o.m,2)} kg</span></span>
+        <input type="range" id="slKM${i}" min="0.2" max="4" step="0.05" value="${o.m}">
+      </label>
+      <label class="ctl" style="margin-bottom:7px">
+        <span class="lin"><span class="nome">k</span><span class="val" id="vlKK${i}">${fmt(o.k,0)} N/m</span></span>
+        <input type="range" id="slKK${i}" min="5" max="200" step="1" value="${o.k}">
+      </label>
+      <label class="ctl" style="margin-bottom:2px">
+        <span class="lin"><span class="nome">xₘ</span><span class="val" id="vlKA${i}">${fmt(o.A*100,1)} cm</span></span>
+        <input type="range" id="slKA${i}" min="2" max="16" step="0.5" value="${o.A*100}">
+      </label>`;
+    box.appendChild(d);
+  });
+  OSC.forEach((o,i)=>{
+    ['M','K','A'].forEach(c=>{
+      $('sl'+'K'+c+i).addEventListener('input',e=>{
+        const v = +e.target.value;
+        if (c==='M'){ o.m = v; $('vlKM'+i).textContent = fmt(v,2)+' kg'; }
+        if (c==='K'){ o.k = v; $('vlKK'+i).textContent = fmt(v,0)+' N/m'; }
+        if (c==='A'){ o.A = v/100; $('vlKA'+i).textContent = fmt(v,1)+' cm'; }
+        estado.comp.t = 0;
+      });
+    });
+  });
+}
+montaCtlComp();
+function aplicaPreset(p){
+  if (p==='amp'){
+    OSC.forEach((o,i)=>{ o.m=1; o.k=40; o.A=[0.14,0.09,0.045][i]; });
+    $('notaComp').innerHTML = 'Mesmos m e k, amplitudes diferentes: os três períodos são <b>iguais</b>. O período de um MHS não depende da amplitude.';
+  }
+  if (p==='massa'){
+    OSC.forEach((o,i)=>{ o.m=[0.5,1,2][i]; o.k=40; o.A=0.10; });
+    $('notaComp').innerHTML = 'Mesmos k e amplitude, massas diferentes: quanto <b>maior a massa</b>, maior o período (oscilação mais lenta), pois T = 2π√(m/k).';
+  }
+  if (p==='k'){
+    OSC.forEach((o,i)=>{ o.m=1; o.k=[20,40,120][i]; o.A=0.10; });
+    $('notaComp').innerHTML = 'Mesmos m e amplitude, molas diferentes: quanto <b>mais dura a mola</b> (k maior), menor o período.';
+  }
+  montaCtlComp(); estado.comp.t = 0;
+}
+document.querySelectorAll('.bp').forEach(b=>b.onclick=()=>aplicaPreset(b.dataset.p));
+$('kPlay').onclick = () => { estado.comp.play = !estado.comp.play; $('kPlay').textContent = estado.comp.play?'Pausar':'Continuar'; };
+$('kReset').onclick = () => { estado.comp.t = 0; };
+
+function desenhaComp(dt){
+  const st = estado.comp;
+  if (st.play) st.t += dt;
+  const {ctx,W,H} = ajustaCanvas($('cvComp'));
+  ctx.fillStyle = '#FAFCFA'; ctx.fillRect(0,0,W,H);
+
+  const Hc = H*0.58;                       /* altura da cena */
+  const linha = (Hc-18)/3, Amax = Math.max(...OSC.map(o=>o.A), 0.02);
+  const esc = (W*0.30)/Amax, cx = W*0.52, bl = 34;
+  OSC.forEach((o,i)=>{
+    const y = 16 + i*linha + linha*0.55;
+    const w = Math.sqrt(o.k/o.m), T = TAU/w, x = o.A*Math.cos(w*st.t);
+    const px0 = cx + x*esc;
+    ctx.save();
+    ctx.strokeStyle = '#D7E3D8'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(26,y+bl/2+4); ctx.lineTo(W-16,y+bl/2+4); ctx.stroke();
+    ctx.restore();
+    parede(ctx,30,y-bl/2-6,y+bl/2+4);
+    ctx.strokeStyle = '#8a7a52'; ctx.lineWidth = 2.4; mola(ctx,32,y,px0-bl/2,11,9);
+    ctx.save(); ctx.setLineDash([4,4]); ctx.strokeStyle='#C8D3C9'; ctx.lineWidth=1.2;
+    [-o.A,0,o.A].forEach(p=>{ const X=cx+p*esc; ctx.beginPath(); ctx.moveTo(X,y-bl/2-6); ctx.lineTo(X,y+bl/2+4); ctx.stroke(); });
+    ctx.restore();
+    ctx.fillStyle = o.cor; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(px0-bl/2,y-bl/2,bl,bl,5); ctx.fill(); ctx.stroke();
+    texto(ctx,(i+1)+'',px0,y,{al:'center',bl:'middle',tam:16,peso:700,cor:'#fff'});
+    texto(ctx,`m = ${fmt(o.m,2)} kg   k = ${fmt(o.k,0)} N/m   x\u2098 = ${fmt(o.A*100,1)} cm`,
+          30,y-bl/2-14,{tam:13,peso:600,cor:o.cor});
+    texto(ctx,`T = ${fmt(T,3)} s   (${Math.floor(st.t/T)} ciclos)`, W-16, y-bl/2-14,{al:'right',tam:13,peso:700,cor:o.cor});
+  });
+  texto(ctx,'t = '+fmt(st.t,1)+' s',W/2,13,{al:'center',tam:13,peso:700,cor:'#5a655d'});
+
+  /* ---- gráfico comparativo x(t) ---- */
+  const gx = 56, gw = W-76, gy = Hc+10, gh = H-gy-26;
+  const Tmax = Math.max(...OSC.map(o=>TAU/Math.sqrt(o.k/o.m)));
+  const janela = 3*Tmax, t0 = Math.max(0, st.t-janela);
+  const qx = t => gx + gw*(t-t0)/janela, qy = v => gy+gh/2 - (gh/2-6)*v/(Amax*1.12);
+  ctx.save();
+  ctx.strokeStyle='#E2E8E2'; ctx.lineWidth=1;
+  for (let i=1;i<6;i++){ const X=gx+gw*i/6; ctx.beginPath(); ctx.moveTo(X,gy); ctx.lineTo(X,gy+gh); ctx.stroke(); }
+  ctx.strokeStyle='#B9C4BA'; ctx.lineWidth=1.3;
+  ctx.beginPath(); ctx.moveTo(gx,qy(0)); ctx.lineTo(gx+gw,qy(0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(gx,gy); ctx.lineTo(gx,gy+gh); ctx.stroke();
+  ctx.restore();
+  texto(ctx,'x (cm)',gx-8,gy+10,{al:'right',tam:13,peso:700,cor:'#2B2B2B'});
+  texto(ctx,'tempo →',gx+gw,gy+gh+18,{al:'right',tam:12,cor:'#5a655d'});
+  OSC.forEach(o=>{
+    const w = Math.sqrt(o.k/o.m);
+    ctx.save(); ctx.strokeStyle = o.cor; ctx.lineWidth = 2.4; ctx.beginPath();
+    for (let j=0;j<=320;j++){
+      const t = t0 + janela*j/320, v = o.A*Math.cos(w*t);
+      j ? ctx.lineTo(qx(t),qy(v)) : ctx.moveTo(qx(t),qy(v));
+    }
+    ctx.stroke(); ctx.restore();
+    const xa = o.A*Math.cos(w*st.t);
+    ctx.fillStyle = o.cor; ctx.beginPath(); ctx.arc(qx(st.t),qy(xa),5.5,0,TAU); ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=1.8; ctx.stroke();
+  });
+}
+
+/* ============================ laço principal ============================ */
+function laco(agora){
+  let dt = (agora-ultimo)/1000; ultimo = agora;
+  if (dt > 0.1) dt = 0.1;
+  try{
+    if (abaAtiva === 'mola')     desenhaMola(dt);
+    if (abaAtiva === 'circulo')  desenhaCirc(dt);
+    if (abaAtiva === 'fase')     desenhaFase();
+    if (abaAtiva === 'energia')  desenhaEner(dt);
+    if (abaAtiva === 'pendulo')  desenhaPend(dt);
+    if (abaAtiva === 'comparar') desenhaComp(dt);
+  }catch(e){ console.error(e); }
+  requestAnimationFrame(laco);
+}
+
+/* ============================ abas, atalhos ============================ */
+document.querySelectorAll('#abas button').forEach(b=>{
+  b.onclick = () => {
+    document.querySelectorAll('#abas button').forEach(x=>x.classList.remove('ativo'));
+    document.querySelectorAll('.painel').forEach(x=>x.classList.remove('ativo'));
+    b.classList.add('ativo');
+    abaAtiva = b.dataset.aba;
+    $('painel-'+abaAtiva).classList.add('ativo');
+  };
+});
+$('btnTela').onclick = () => {
+  try{
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{});
+    else document.exitFullscreen?.();
+  }catch(e){}
+};
+$('btnAjuda').onclick = () => { $('modalAjuda').style.display = 'flex'; };
+$('fecharAjuda').onclick = () => { $('modalAjuda').style.display = 'none'; };
+$('modalAjuda').onclick = ev => { if (ev.target.id === 'modalAjuda') $('modalAjuda').style.display = 'none'; };
+document.addEventListener('keydown',ev=>{
+  if (ev.target.tagName === 'INPUT') return;
+  const mapa = {mola:['mPlay','mReset'],circulo:['cPlay','cReset'],energia:['ePlay','eReset'],
+                pendulo:['pPlay','pReset'],comparar:['kPlay','kReset']};
+  if (ev.code === 'Space'){ ev.preventDefault(); mapa[abaAtiva] && $(mapa[abaAtiva][0]).click(); }
+  if (ev.key === 'r' || ev.key === 'R'){ mapa[abaAtiva] && $(mapa[abaAtiva][1]).click(); }
+  if (ev.key === 'f' || ev.key === 'F'){ $('btnTela').click(); }
+  if (ev.key === 'Escape'){ $('modalAjuda').style.display = 'none'; }
+  if (/^[1-6]$/.test(ev.key)) document.querySelectorAll('#abas button')[+ev.key-1].click();
+});
+
+/* ============================ início ============================ */
+lerMola(); lerCirc(); lerFase(); lerEner(); lerPend(true); aplicaPreset('amp');
+window.addEventListener('resize',()=>{});
+requestAnimationFrame(laco);
+</script>
+</body>
+</html>

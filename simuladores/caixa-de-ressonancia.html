@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caixa de ressonância: L e λ/4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: aula de laboratório de licenciatura — preciso, calmo, sem enfeite
+   IDEA: a própria caixa de ressonância cortada ao meio, com o ar dentro dela visível em câmera lenta
+   PICTURE: canvas grande com a caixa, as partículas de ar e o perfil de deslocamento; a região ΔL fora da abertura em destaque
+   COLOUR and TYPE: verde IFRN dominante, madeira como apoio, vermelho-tijolo só para ΔL; Schibsted Grotesk
+   LAYOUT: título curto, figura no topo, passos numerados logo abaixo, depois a tabela editável com barras */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f5f1,#121512);--panel:light-dark(#ffffff,#1b201c);--ink:light-dark(#18201a,#e9eee9);
+--mute:light-dark(#5b665e,#9faba2);--line:light-dark(#d9ddd6,#2f3832);
+--green:#1F6B3B;--green2:light-dark(#1F6B3B,#5fbf84);--wood:light-dark(#d9a15b,#b9823f);--wood2:light-dark(#a8742f,#7d5626);
+--air:light-dark(#2c6e9b,#7fb8e0);--brick:light-dark(#c8371e,#ff7a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+header.band{padding-bottom:8px}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 6px;text-wrap:balance;color:var(--green2)}
+.sub{color:var(--mute);margin:0;max-width:70ch}
+.fig{position:relative;height:clamp(300px,42vw,440px);background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:14px 0 0}
+.ctrl label{display:flex;gap:8px;align-items:center;font-size:15px}
+select,input[type=number]{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:44px}
+input[type=range]{accent-color:var(--green2);width:150px}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--green2);background:transparent;color:var(--green2);cursor:pointer}
+button.on{background:var(--green);color:#fff;border-color:var(--green)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--air);outline-offset:2px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 10px}
+.story{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 22px;min-height:150px}
+.story h2{margin:0 0 6px;font-size:22px;line-height:1.2}
+.story p{margin:6px 0;max-width:75ch}
+.eq{font-size:19px;font-weight:600;color:var(--green2);margin:8px 0}
+.dl{color:var(--brick);font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--mute);font-size:14px}
+th:first-child,td:first-child{text-align:left}
+tr.sel{background:light-dark(#e8f2eb,#1f2d23)}
+tbody tr{cursor:pointer}
+td input{width:86px;min-height:36px;padding:4px 8px;text-align:right}
+.bar{display:block;height:12px;border-radius:3px;background:var(--brick)}
+.barcell{width:30%;min-width:120px}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:start}
+.note{font-size:14px;color:var(--mute)}
+.scroll{overflow-x:auto}
+footer{font-size:13px;color:var(--mute)}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{height:360px}table{font-size:13px}input[type=range]{width:110px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>Por que L é menor que λ/4?</h1>
+  <p class="sub">A coluna de ar da caixa de ressonância vista em câmera lenta. Prática dos diapasões · Laboratório de Óptica e Ondas · Prof. André Fonseca</p>
+</header>
+
+<main class="band" style="padding-top:12px">
+  <div class="fig"><canvas id="cv" aria-label="Animação da coluna de ar dentro da caixa de ressonância"></canvas></div>
+
+  <div class="ctrl">
+    <label>Diapasão <select id="sel"></select></label>
+    <label>Temperatura <input type="range" id="temp" min="10" max="40" step="1" value="28"> <b id="tval">28 °C</b></label>
+    <label>Amplitude <input type="range" id="amp" min="2" max="14" step="1" value="8"></label>
+    <button id="play" class="on" aria-pressed="true">Pausar</button>
+  </div>
+
+  <div class="steps" id="steps" role="tablist"></div>
+  <div class="story" id="story" aria-live="polite"></div>
+
+  <section style="margin-top:34px">
+    <div class="grid">
+      <div>
+        <h2 style="font-size:24px;margin:0 0 8px">A tabela da Parte C</h2>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>f (Hz)</th><th>L medido (cm)</th><th>λ/4 (cm)</th><th>λ/4 − L (cm)</th><th class="barcell">diferença</th></tr></thead>
+            <tbody id="tb"></tbody>
+          </table>
+        </div>
+        <p class="note">Valores de L ilustrativos (gabarito). Digite as medidas da sua turma: a animação e as barras se atualizam. Clique numa linha para escolher o diapasão.</p>
+      </div>
+      <div class="story" id="verdict"></div>
+    </div>
+  </section>
+</main>
+<footer class="band">IFRN Campus Santa Cruz · Licenciatura em Física · Prof. André Fonseca</footer>
+
+<script>
+{
+const data=[{f:256,L:32.3},{f:320,L:25.7},{f:384,L:21.0},{f:440,L:18.3},{f:512,L:15.4}];
+let cur=3,step=0,playing=true,t=0;
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),sel=$('sel'),temp=$('temp'),amp=$('amp');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(reduce){playing=false}
+const fmt=(x,d=1)=>x.toFixed(d).replace('.',',');
+const v=()=>331.3+0.606*(+temp.value);
+const q=f=>v()/f/4*100;            // λ/4 em cm
+const dL=i=>q(data[i].f)-data[i].L;
+
+const steps=[
+ {t:'1. O modelo ideal',
+  h:()=>`<h2>1. O modelo ideal: tubo fechado de um lado</h2>
+  <p>No fundo fechado o ar não pode se mover: ali há um <b>nó de deslocamento</b>. Na abertura o ar está livre: o modelo simples coloca ali um <b>ventre</b>. Entre um nó e o ventre seguinte cabe exatamente um quarto de onda.</p>
+  <p class="eq">L = λ/4 = v / (4f) = ${fmt(q(data[cur].f))} cm</p>
+  <p>É este o valor que você calcula na coluna λ/4 da tabela: ele diz quanto a caixa <i>deveria</i> medir para ressoar em ${data[cur].f} Hz.</p>`},
+ {t:'2. O que o ar realmente faz',
+  h:()=>`<h2>2. O ar de fora também participa</h2>
+  <p>A coluna de ar não termina bruscamente na abertura. Logo depois dela, o ar ainda é empurrado e puxado junto com o ar de dentro (veja as partículas fora da caixa). O ventre fica um pouco <b>fora</b> da caixa, e a coluna que vibra é mais longa que a caixa de madeira.</p>
+  <p class="eq">L + <span class="dl">ΔL</span> = λ/4</p>
+  <p>O acréscimo <span class="dl">ΔL</span> se chama <b>correção de extremidade</b>. Para este diapasão: <span class="dl">ΔL ≈ ${fmt(dL(cur))} cm</span>.</p>`},
+ {t:'3. Como isso aparece na tabela',
+  h:()=>`<h2>3. Duas colunas, duas perguntas diferentes</h2>
+  <p><b>λ/4</b> vem de v e f: é o comprimento que a <i>onda</i> exige. <b>L</b> vem da régua: é o comprimento da <i>madeira</i>. Se o modelo ideal estivesse completo, as duas colunas seriam iguais.</p>
+  <p>Fazendo a subtração λ/4 − L, separamos as duas coisas e enxergamos o pedaço da coluna de ar que está fora da caixa. O fabricante fez a caixa <b>mais curta</b> justamente para compensar isso.</p>`},
+ {t:'4. Por que calcular a diferença',
+  h:()=>`<h2>4. Erro de medida ou efeito físico?</h2>
+  <p>Se a diferença fosse só erro de leitura da régua, ela trocaria de sinal ao acaso e teria tamanhos variados. Na tabela ela é <b>sempre positiva</b> e quase <b>constante</b> (≈ ${fmt(mean())} cm): isso é a assinatura de um <b>efeito sistemático</b>, com causa física.</p>
+  <p>ΔL depende do tamanho da <i>abertura</i>, não da frequência. Para um tubo circular de raio r, a teoria dá ΔL ≈ 0,6 r. Uma abertura de 2 a 3 cm de raio leva a ΔL de 1,2 a 1,8 cm, a mesma ordem de grandeza da tabela.</p>
+  <p>Calcular a diferença transforma uma “discrepância” num resultado: você mediu a correção de extremidade da caixa.</p>`}
+];
+const mean=()=>data.reduce((s,_,i)=>s+dL(i),0)/data.length;
+
+sel.innerHTML=data.map((d,i)=>`<option value="${i}">${d.f} Hz</option>`).join('');
+sel.value=cur;
+$('steps').innerHTML=steps.map((s,i)=>`<button role="tab" id="st${i}" data-i="${i}">${s.t}</button>`).join('');
+
+function renderStory(){
+  $('story').innerHTML=steps[step].h();
+  document.querySelectorAll('#steps button').forEach((b,i)=>{b.classList.toggle('on',i===step);b.setAttribute('aria-selected',i===step)});
+}
+function renderTable(){
+  const mx=Math.max(2.5,...data.map((_,i)=>Math.abs(dL(i))));
+  $('tb').innerHTML=data.map((d,i)=>{const x=dL(i);return `<tr data-i="${i}" class="${i===cur?'sel':''}">
+    <td>${d.f}</td><td><input type="number" step="0.1" data-i="${i}" value="${d.L}" aria-label="L medido para ${d.f} Hz"></td>
+    <td>${fmt(q(d.f))}</td><td>${fmt(x)}</td>
+    <td class="barcell"><span class="bar" style="width:${Math.max(0,x)/mx*100}%;${x<0?'background:var(--air)':''}"></span></td></tr>`}).join('');
+  renderTableVerdictOnly();
+}
+$('tb').addEventListener('input',e=>{const i=+e.target.dataset.i;const val=parseFloat(e.target.value);if(!isNaN(i)&&!isNaN(val)){data[i].L=val;renderStatsOnly();if(!playing)draw()}});
+function renderStatsOnly(){ // atualiza sem perder o foco do campo
+  const rows=$('tb').rows,mx=Math.max(2.5,...data.map((_,i)=>Math.abs(dL(i))));
+  data.forEach((d,i)=>{const x=dL(i),r=rows[i];r.cells[2].textContent=fmt(q(d.f));r.cells[3].textContent=fmt(x);
+    const b=r.cells[4].firstElementChild;b.style.width=Math.max(0,x)/mx*100+'%';b.style.background=x<0?'var(--air)':''});
+  renderTableVerdictOnly();renderStory();
+}
+function renderTableVerdictOnly(){
+  const ds=data.map((_,i)=>dL(i)),m=mean(),sd=Math.sqrt(ds.reduce((s,x)=>s+(x-m)**2,0)/(ds.length-1)),allPos=ds.every(x=>x>0);
+  $('verdict').innerHTML=`<h2>O que a tabela diz</h2><p class="eq">ΔL médio = <span class="dl">${fmt(m)} ± ${fmt(sd)} cm</span></p>
+   <p>${allPos?'Todas as diferenças são positivas: em todas as caixas a madeira é mais curta que λ/4.':'Há diferenças de sinais opostos: confira as medidas de L e a temperatura usada.'}
+   ${sd<0.5*Math.abs(m)?' A dispersão é pequena frente ao valor médio: o efeito é sistemático.':' A dispersão é grande: o efeito sistemático pode estar mascarado por erros de leitura.'}</p>
+   <p class="note">v = ${fmt(v())} m/s a ${temp.value} °C. Mudar a temperatura muda λ/4, mas não a madeira: experimente e veja ΔL variar.</p>`;
+}
+$('tb').addEventListener('click',e=>{if(e.target.tagName==='INPUT')return;const tr=e.target.closest('tr');if(tr){cur=+tr.dataset.i;sel.value=cur;renderAll()}});
+$('steps').addEventListener('click',e=>{const b=e.target.closest('button');if(b){step=+b.dataset.i;renderStory();if(!playing)draw()}});
+sel.addEventListener('change',()=>{cur=+sel.value;renderAll()});
+temp.addEventListener('input',()=>{$('tval').textContent=temp.value+' °C';renderAll()});
+amp.addEventListener('input',()=>{if(!playing)draw()});
+$('play').addEventListener('click',()=>{playing=!playing;$('play').textContent=playing?'Pausar':'Animar';$('play').classList.toggle('on',playing);$('play').setAttribute('aria-pressed',playing);if(playing)loop()});
+function renderAll(){renderStory();renderTable();if(!playing)draw()}
+
+// ---------- desenho ----------
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
+let W=0,H=0;
+function size(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);draw()}
+new ResizeObserver(size).observe(cv);
+
+function draw(){
+  if(!W)return;
+  const ink=css('--ink'),mute=css('--mute'),wood=css('--wood'),wood2=css('--wood2'),air=css('--air'),brick=css('--brick'),green=css('--green2'),panel=css('--panel');
+  ctx.clearRect(0,0,W,H);
+  const ideal=step===0;
+  const d=data[cur],Lcm=d.L,Q=q(d.f),D=ideal?0:Math.max(0,Q-Lcm);
+  const Lc=ideal?Q:Lcm;                        // comprimento desenhado da madeira
+  const x0=Math.max(30,W*0.06),usable=W-x0-Math.max(70,W*0.12);
+  const s=usable/(q(256)*1.06);                // escala fixa (px/cm): caixas menores ficam menores
+  const tubeH=Math.min(110,H*0.26),cy=H*0.62,top=cy-tubeH/2,bot=cy+tubeH/2,wall=10;
+  const xOpen=x0+Lc*s,xAnti=x0+(Lc+D)*s;
+  const A=(+amp.value)*(W/900+0.4);
+  const ph=Math.cos(t);
+  const k=Math.PI/2/((Lc+D)*s);               // sin(kx)=1 no ventre
+  const u=x=>A*Math.sin(Math.min(k*x,Math.PI/2))*(x>(Lc+D)*s? Math.exp(-(x-(Lc+D)*s)/(18*s)):1);
+
+  // perfil de deslocamento (gráfico acima)
+  const gy=H*0.2,gh=Math.min(60,H*0.14);
+  ctx.strokeStyle=mute;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,gy);ctx.lineTo(xAnti+60,gy);ctx.stroke();
+  [1,-1].forEach(sg=>{
+    ctx.beginPath();ctx.setLineDash([]);ctx.strokeStyle=air;ctx.lineWidth=2.2;
+    for(let x=0;x<=Lc*s;x+=2){const y=gy-sg*gh*Math.sin(k*x);x?ctx.lineTo(x0+x,y):ctx.moveTo(x0,y)}ctx.stroke();
+    if(D>0){ctx.beginPath();ctx.setLineDash([5,4]);ctx.strokeStyle=brick;
+      for(let x=Lc*s;x<=(Lc+D)*s;x+=2){const y=gy-sg*gh*Math.sin(k*x);x>Lc*s?ctx.lineTo(x0+x,y):ctx.moveTo(x0+x,y)}ctx.stroke();ctx.setLineDash([])}
+  });
+  ctx.fillStyle=mute;ctx.font='13px "Schibsted Grotesk",sans-serif';ctx.textAlign='left';
+  ctx.fillText('amplitude de deslocamento do ar',x0,gy-gh-10);
+  ctx.fillStyle=ink;ctx.textAlign='center';
+  ctx.fillText('nó',x0+6,gy+gh+16);ctx.fillText('ventre',xAnti,gy+gh+16);
+  ctx.strokeStyle=mute;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(xAnti,gy-gh);ctx.lineTo(xAnti,bot+40);ctx.stroke();ctx.setLineDash([]);
+
+  // caixa de madeira (corte)
+  ctx.fillStyle=wood;
+  ctx.fillRect(x0-wall,top-wall,Lc*s+wall,wall);ctx.fillRect(x0-wall,bot,Lc*s+wall,wall);ctx.fillRect(x0-wall,top-wall,wall,tubeH+2*wall);
+  ctx.strokeStyle=wood2;ctx.lineWidth=1;ctx.strokeRect(x0-wall,top-wall,Lc*s+wall,wall);ctx.strokeRect(x0-wall,bot,Lc*s+wall,wall);
+  // diapasão em cima
+  const fx=x0+Lc*s*0.45;ctx.fillStyle=mute;ctx.fillRect(fx-3,top-wall-26,6,26);
+  const sw=Math.sin(t)*2;ctx.fillRect(fx-14-sw,top-wall-78,5,52);ctx.fillRect(fx+9+sw,top-wall-78,5,52);ctx.fillRect(fx-14,top-wall-30,28,5);
+
+  // partículas de ar
+  const rows=7,dx=Math.max(7,9*W/900);
+  const xmax=xAnti-x0+Math.min(90,W*0.1);
+  for(let x=dx/2;x<xmax;x+=dx){
+    const out=x>Lc*s;
+    const disp=u(x)*ph;
+    for(let r=0;r<rows;r++){
+      let yy=top+tubeH*(r+0.5)/rows;
+      if(out){const spread=(x-Lc*s)/(xmax-Lc*s);yy=cy+(yy-cy)*(1+spread*0.9)}
+      const alpha=out?Math.max(0.15,1-(x-Lc*s)/(xmax-Lc*s)):1;
+      ctx.globalAlpha=alpha;ctx.fillStyle=air;ctx.beginPath();ctx.arc(x0+x+disp,yy,2.3,0,7);ctx.fill();
+    }
+  }
+  ctx.globalAlpha=1;
+
+  // cotas
+  const yL=bot+wall+22,yQ=yL+28;
+  const dim=(xa,xb,y,txt,col)=>{ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(xa,y);ctx.lineTo(xb,y);ctx.stroke();
+    [xa,xb].forEach((x,j)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(j?-6:6),y-4);ctx.lineTo(x+(j?-6:6),y+4);ctx.fill()});
+    ctx.textAlign='center';ctx.fillText(txt,(xa+xb)/2,y-6)};
+  ctx.font='600 14px "Schibsted Grotesk",sans-serif';
+  if(ideal){dim(x0,xOpen,yL,`L = λ/4 = ${fmt(Q)} cm`,green)}
+  else{
+    dim(x0,xOpen,yL,`L (madeira) = ${fmt(Lcm)} cm`,wood2);
+    dim(x0,xAnti,yQ,`λ/4 = ${fmt(Q)} cm`,green);
+    if(D>0.05){ctx.fillStyle=brick;ctx.globalAlpha=0.12;ctx.fillRect(xOpen,top-wall,xAnti-xOpen,tubeH+2*wall);ctx.globalAlpha=1;
+      ctx.fillStyle=brick;ctx.textAlign='left';ctx.fillText(`ΔL = ${fmt(D)} cm`,Math.min(xAnti+8,W-90),top-wall-8)}
+  }
+  ctx.font='13px "Schibsted Grotesk",sans-serif';ctx.fillStyle=mute;ctx.textAlign='right';
+  if(W>520)ctx.fillText(`${d.f} Hz · câmera lenta`,W-12,H-12);
+  if(W>520){ctx.textAlign='left';ctx.fillText('fundo fechado',x0-wall,top-wall-8)}
+}
+function loop(){if(!playing)return;t+=0.06;draw();requestAnimationFrame(loop)}
+renderAll();size();if(playing)loop();else draw();
+}
+</script>
+</body>
+</html>

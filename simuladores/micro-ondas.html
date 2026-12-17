@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador: A Física do Forno de Micro-ondas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --steel:#D8D5CF;        /* corpo do aparelho */
+  --steel-dark:#B8B4AC;
+  --panel:#1E1B18;        /* painel escuro */
+  --window:#0C0A08;       /* vidro da porta */
+  --led:#FFB000;          /* display âmbar */
+  --led-dim:#6B4A00;
+  --hot:#FF5533;
+  --cold:#3388FF;
+  --ink:#26221E;
+  --paper:#F1EEE8;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:'Sora',sans-serif;
+  background:var(--steel);
+  background-image:repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 1px, transparent 1px 4px);
+  color:var(--ink);
+  line-height:1.65;
+}
+.wrap{max-width:980px;margin:0 auto;padding:24px 16px 80px}
+
+/* ---------- CABEÇALHO estilo etiqueta de aparelho ---------- */
+header{
+  background:var(--panel);
+  border-radius:18px;
+  padding:28px 28px 22px;
+  color:var(--paper);
+  box-shadow:0 8px 0 var(--steel-dark), inset 0 1px 0 rgba(255,255,255,.12);
+  margin-bottom:26px;
+}
+.brand{
+  font-family:'VT323',monospace;
+  color:var(--led);
+  font-size:1.15rem;
+  letter-spacing:.25em;
+  text-transform:uppercase;
+  text-shadow:0 0 8px rgba(255,176,0,.6);
+}
+header h1{font-weight:800;font-size:clamp(1.5rem,4vw,2.3rem);line-height:1.15;margin:.35em 0 .3em}
+header p{color:#C9C4BC;font-size:.98rem;max-width:60ch}
+
+/* ---------- O FORNO (simulador) ---------- */
+.oven{
+  background:var(--panel);
+  border-radius:18px;
+  padding:18px;
+  display:grid;
+  grid-template-columns: 1fr 300px;
+  gap:16px;
+  box-shadow:0 10px 0 var(--steel-dark), inset 0 1px 0 rgba(255,255,255,.12);
+  margin-bottom:14px;
+}
+.door{
+  background:var(--window);
+  border-radius:12px;
+  border:3px solid #35302A;
+  position:relative;
+  overflow:hidden;
+  min-height:340px;
+}
+/* tela metálica perfurada da porta (gaiola de Faraday) */
+.door::after{
+  content:"";
+  position:absolute;inset:0;
+  background-image:radial-gradient(rgba(255,255,255,.05) 1px, transparent 1.4px);
+  background-size:9px 9px;
+  pointer-events:none;
+}
+canvas{display:block;width:100%;height:100%}
+#cavity{position:absolute;inset:0}
+
+.controls{
+  background:#141210;
+  border-radius:12px;
+  padding:16px 16px 14px;
+  border:1px solid #35302A;
+  display:flex;flex-direction:column;gap:12px;
+}
+.display{
+  font-family:'VT323',monospace;
+  background:#0A0800;
+  border:2px solid #3A2E00;
+  border-radius:8px;
+  color:var(--led);
+  text-shadow:0 0 10px rgba(255,176,0,.65);
+  padding:10px 14px;
+  font-size:1.05rem;
+  line-height:1.5;
+}
+.display .big{font-size:2rem;display:block}
+.display small{color:var(--led-dim);text-shadow:none;font-size:.95rem}
+.ctrl label{
+  display:flex;justify-content:space-between;
+  font-size:.78rem;font-weight:600;color:#B8B2A8;
+  text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;
+}
+.ctrl output{font-family:'VT323',monospace;color:var(--led);font-size:1.05rem;text-shadow:0 0 6px rgba(255,176,0,.5)}
+input[type=range]{
+  width:100%;appearance:none;height:6px;border-radius:3px;
+  background:linear-gradient(90deg,#5A4A20,#8A6A10);outline:none;
+}
+input[type=range]::-webkit-slider-thumb{
+  appearance:none;width:22px;height:22px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #FFE9B0, var(--led) 60%, #7A5400);
+  border:2px solid #0A0800;cursor:pointer;
+  box-shadow:0 0 10px rgba(255,176,0,.6);
+}
+input[type=range]::-moz-range-thumb{
+  width:20px;height:20px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #FFE9B0, var(--led) 60%, #7A5400);
+  border:2px solid #0A0800;cursor:pointer;
+}
+input[type=range]:focus-visible{outline:2px solid var(--led);outline-offset:3px}
+.btn-row{display:flex;gap:8px}
+button{
+  flex:1;font-family:'Sora',sans-serif;font-weight:600;font-size:.82rem;
+  padding:10px 6px;border-radius:8px;border:1px solid #35302A;
+  background:#26221D;color:#E8E2D8;cursor:pointer;
+}
+button:hover{background:#332D26}
+button:focus-visible{outline:2px solid var(--led);outline-offset:2px}
+button.on{background:var(--led);color:#1A1200;border-color:#8A6A10}
+.toggle-row{display:flex;gap:8px}
+.toggle-row button{font-size:.75rem;padding:8px 4px}
+
+/* segunda janela: moléculas */
+.oven2{grid-template-columns:1fr 300px}
+.door2{min-height:280px}
+.legend{font-size:.8rem;color:#B8B2A8;display:flex;gap:14px;flex-wrap:wrap}
+.legend span::before{content:"●";margin-right:5px}
+.legend .lh::before{color:var(--hot)}
+.legend .lc::before{color:var(--cold)}
+.legend .lw::before{color:var(--led)}
+
+/* ---------- TEORIA ---------- */
+section.theory{
+  background:var(--paper);
+  border-radius:14px;
+  padding:26px 26px 22px;
+  margin:22px 0;
+  box-shadow:0 5px 0 var(--steel-dark);
+  border:1px solid #CFC9BF;
+}
+.eyebrow{
+  font-family:'VT323',monospace;font-size:1.05rem;letter-spacing:.2em;
+  color:#8A6A10;text-transform:uppercase;
+}
+section.theory h2{font-size:1.35rem;font-weight:800;margin:.2em 0 .5em}
+section.theory p{margin-bottom:.9em;max-width:72ch}
+.formula{
+  font-family:'VT323',monospace;font-size:1.5rem;
+  background:var(--panel);color:var(--led);
+  text-shadow:0 0 8px rgba(255,176,0,.5);
+  display:inline-block;padding:8px 18px;border-radius:8px;margin:4px 0 12px;
+}
+.mito{
+  border-left:5px solid var(--hot);
+  background:#FBE9E4;padding:14px 16px;border-radius:0 10px 10px 0;margin:14px 0;
+}
+.mito strong{color:#B33518}
+.dica{
+  border-left:5px solid #3E8E5A;
+  background:#E7F2EA;padding:14px 16px;border-radius:0 10px 10px 0;margin:14px 0;
+}
+footer{font-size:.82rem;color:#5A554D;text-align:center;margin-top:30px}
+@media (max-width:760px){
+  .oven,.oven2{grid-template-columns:1fr}
+  .door{min-height:260px}
+}
+@media (prefers-reduced-motion: reduce){
+  /* animação pausada por padrão; usuário liga manualmente */
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="brand">Física ・ Ondas Eletromagnéticas ・ Ensino Médio</div>
+  <h1>Dentro do Micro-ondas: um laboratório na sua cozinha</h1>
+  <p>Em 1945, o engenheiro Percy Spencer notou que uma barra de chocolate derreteu no bolso enquanto ele testava um magnetron de radar. Dessa "descoberta acidental" nasceu o forno de micro-ondas. Ajuste os controles abaixo e descubra a física escondida atrás da porta.</p>
+</header>
+
+<!-- ============ SIMULADOR 1: CAVIDADE / ONDA ESTACIONÁRIA ============ -->
+<div class="oven">
+  <div class="door"><canvas id="cavity"></canvas></div>
+  <div class="controls">
+    <div class="display" id="disp1">
+      <small>COMPRIMENTO DE ONDA λ = c/f</small>
+      <span class="big" id="dLambda">12,2 cm</span>
+      <small>DIST. ENTRE PONTOS QUENTES (λ/2): <span id="dNode">6,1 cm</span></small><br>
+      <small>ENERGIA DO FÓTON E = h·f: <span id="dFoton">1,0×10⁻⁵ eV</span></small>
+    </div>
+    <div class="ctrl">
+      <label>Frequência f <output id="oF">2,45 GHz</output></label>
+      <input type="range" id="sF" min="0.5" max="10" step="0.05" value="2.45" aria-label="Frequência em gigahertz">
+    </div>
+    <div class="ctrl">
+      <label>Potência P <output id="oP">800 W</output></label>
+      <input type="range" id="sP" min="100" max="1800" step="50" value="800" aria-label="Potência em watts">
+    </div>
+    <div class="btn-row">
+      <button id="btnRun" class="on">▶ Ligar</button>
+      <button id="btnPrato" class="on">Prato girando</button>
+    </div>
+    <div class="legend">
+      <span class="lw">campo elétrico (onda estacionária)</span>
+      <span class="lh">ventre = ponto quente</span>
+      <span class="lc">nó = ponto frio</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SIMULADOR 2: MOLÉCULAS DE ÁGUA ============ -->
+<div class="oven oven2">
+  <div class="door door2"><canvas id="mol"></canvas></div>
+  <div class="controls">
+    <div class="display">
+      <small>AQUECIMENTO Q = P·η·t = m·c·ΔT</small>
+      <span class="big" id="dTemp">20,0 °C</span>
+      <small>TEMPO SIMULADO: <span id="dTime">0 s</span></small><br>
+      <small><span id="dStatus">Molecular: dipolos girando com o campo</span></small>
+    </div>
+    <div class="ctrl">
+      <label>Massa de água m <output id="oM">200 g</output></label>
+      <input type="range" id="sM" min="50" max="500" step="10" value="200" aria-label="Massa de água em gramas">
+    </div>
+    <div class="ctrl">
+      <label>Tempo de aquecimento t <output id="oT">60 s</output></label>
+      <input type="range" id="sT" min="0" max="300" step="5" value="60" aria-label="Tempo em segundos">
+    </div>
+    <div class="ctrl">
+      <label>Eficiência η <output id="oE">60 %</output></label>
+      <input type="range" id="sE" min="30" max="90" step="5" value="60" aria-label="Eficiência em porcento">
+    </div>
+    <div class="legend">
+      <span style="color:#B8B2A8">Molécula H₂O = dipolo elétrico (⊕ hidrogênios / ⊖ oxigênio). O campo alterna <b id="dFlips">4,9 bilhões</b> de vezes por segundo!</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TEORIA ============ -->
+<section class="theory">
+  <div class="eyebrow">01 · A onda</div>
+  <h2>Micro-ondas são luz invisível</h2>
+  <p>Micro-ondas são ondas eletromagnéticas — da mesma família da luz visível, do rádio e do raio X — com frequências entre 300 MHz e 300 GHz. O forno doméstico usa <strong>f ≈ 2,45 GHz</strong>, ou seja, o campo elétrico inverte de sentido cerca de 4,9 bilhões de vezes por segundo. Como toda onda eletromagnética viaja à velocidade da luz (c = 3×10⁸ m/s), vale a relação fundamental:</p>
+  <div class="formula">c = λ · f &nbsp;→&nbsp; λ = c / f ≈ 12,2 cm</div>
+  <p>Experimente mover o controle de frequência no simulador: aumentar f encurta λ. Essa fórmula já caiu no ENEM (2011), pedindo exatamente o cálculo de λ do micro-ondas.</p>
+</section>
+
+<section class="theory">
+  <div class="eyebrow">02 · O aquecimento</div>
+  <h2>Aquecimento dielétrico: girando moléculas de água</h2>
+  <p>A molécula de água é <strong>polar</strong>: o lado do oxigênio é levemente negativo e o dos hidrogênios, levemente positivo — um pequeno "ímã elétrico" (dipolo). Quando o campo elétrico da onda oscila, cada dipolo tenta se alinhar a ele, girando bilhões de vezes por segundo. Nesse giro frenético, as moléculas se chocam e "esfregam" nas vizinhas, e essa agitação molecular é exatamente o que chamamos de <strong>calor</strong>. É o chamado <em>aquecimento dielétrico</em>.</p>
+  <div class="mito"><strong>⚠ Mito comum:</strong> muitos livros dizem que o micro-ondas funciona por <em>ressonância</em> com a água. Não é verdade! A frequência natural de vibração da molécula de água fica na faixa dos terahertz — milhares de vezes maior que 2,45 GHz. A frequência do forno foi escolhida como um compromisso: baixa o bastante para a onda <em>penetrar</em> alguns centímetros no alimento, e alta o bastante para agitar bem os dipolos.</div>
+  <p>É também por isso que pratos de vidro e cerâmica (sem água, moléculas pouco polares) esquentam pouco — quem esquenta é a comida, que depois aquece o prato por condução.</p>
+</section>
+
+<section class="theory">
+  <div class="eyebrow">03 · Ondas estacionárias</div>
+  <h2>Por que o prato gira? Pontos quentes e frios</h2>
+  <p>Dentro da cavidade metálica, as ondas refletem nas paredes e se superpõem, formando <strong>ondas estacionárias</strong>: regiões de máxima oscilação (<em>ventres</em>, onde o alimento aquece muito) e regiões praticamente paradas (<em>nós</em>, onde quase não aquece). A distância entre dois nós vizinhos é:</p>
+  <div class="formula">d = λ / 2 ≈ 6 cm</div>
+  <p>Se a comida ficasse parada, ela sairia com "listras" quentes e frias a cada ~6 cm! O <strong>prato giratório</strong> existe para passear o alimento pelos ventres e nós, uniformizando o cozimento. No primeiro simulador, desligue o prato e observe as faixas de temperatura se formarem na comida. Curiosidade: derretendo uma barra de chocolate parada no forno e medindo a distância entre os pontos derretidos, dá para estimar a velocidade da luz com c = λ·f = (2·d)·f.</p>
+</section>
+
+<section class="theory">
+  <div class="eyebrow">04 · Energia e segurança</div>
+  <h2>Radiação não ionizante e a Gaiola de Faraday</h2>
+  <p>Cada fóton de micro-ondas carrega energia E = h·f ≈ 10⁻⁵ eV — cerca de <strong>um milhão de vezes menos</strong> que a energia necessária para arrancar elétrons de átomos (alguns eV). Por isso a radiação do forno é <strong>não ionizante</strong>: ela apenas agita moléculas (esquenta), sem alterar a estrutura da matéria nem "contaminar" alimentos.</p>
+  <p>E por que a onda não escapa? A caixa metálica do forno funciona como uma <strong>Gaiola de Faraday</strong>: o metal reflete as micro-ondas para dentro. Até a janela da porta tem uma tela metálica perfurada — os furinhos (~1 mm) são muito menores que λ (~12 cm), então a onda "não passa" por eles, mas a luz visível (λ ≈ 0,0005 mm) passa, e você enxerga a comida. Repare no padrão pontilhado da porta dos simuladores acima!</p>
+  <div class="formula">Q = P · η · t = m · c<sub>água</sub> · ΔT</div>
+  <p>No segundo simulador, a temperatura da água é calculada com essa equação da calorimetria (c<sub>água</sub> = 4.186 J/kg·°C). A eficiência η existe porque parte da energia elétrica se perde no magnetron e nas paredes. Teste: quanto tempo leva para 200 g de água irem de 20 °C a 100 °C com 800 W?</p>
+  <div class="dica"><strong>Desafio para a turma:</strong> usando os sliders, verifique que dobrar a potência corta o tempo de aquecimento pela metade, e que dobrar a massa dobra o tempo. Isso é a equação Q = m·c·ΔT em ação!</div>
+</section>
+
+<footer>Simulador educacional de física — ondas eletromagnéticas, calorimetria e ondas estacionárias · Ensino Médio</footer>
+</div>
+
+<script>
+"use strict";
+const C = 3e8;               // m/s
+const H_EV = 4.136e-15;      // eV·s
+const CAGUA = 4186;          // J/(kg·°C)
+
+// ---------- estado ----------
+const st = {
+  f: 2.45e9, P: 800, m: 0.2, t: 60, eta: 0.6,
+  running: true, prato: true, phase: 0, angle: 0
+};
+
+// util
+const $ = id => document.getElementById(id);
+const fmt = (x,d=1)=>x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+// ---------- displays ----------
+function updateReadouts(){
+  const lambda = C/st.f;                 // m
+  $('dLambda').textContent = fmt(lambda*100)+' cm';
+  $('dNode').textContent   = fmt(lambda*50)+' cm';
+  const eF = H_EV*st.f;
+  $('dFoton').textContent  = eF.toExponential(1).replace('.',',').replace('e-','×10⁻')+' eV';
+  $('oF').textContent = fmt(st.f/1e9,2)+' GHz';
+  $('oP').textContent = st.P+' W';
+  $('oM').textContent = Math.round(st.m*1000)+' g';
+  $('oT').textContent = st.t+' s';
+  $('oE').textContent = Math.round(st.eta*100)+' %';
+  $('dFlips').textContent = fmt(2*st.f/1e9,1)+' bilhões';
+
+  // calorimetria
+  const dT = (st.P*st.eta*st.t)/(st.m*CAGUA);
+  let T = 20+dT, status;
+  if(T>=100){ T=100; status='💨 Fervendo! Energia extra vira vapor (calor latente).'; }
+  else status='Molecular: dipolos girando com o campo';
+  $('dTemp').textContent = fmt(T)+' °C';
+  $('dTime').textContent = st.t+' s';
+  $('dStatus').textContent = status;
+}
+
+// ---------- canvas helpers ----------
+function fit(cv){
+  const r = cv.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio||1;
+  cv.width = r.width*dpr; cv.height = r.height*dpr;
+  cv.getContext('2d').setTransform(dpr,0,0,dpr,0,0);
+  return {w:r.width,h:r.height};
+}
+
+// ---------- SIM 1: cavidade ----------
+const cv1 = $('cavity'), cx1 = cv1.getContext('2d');
+function drawCavity(){
+  const {w,h} = fit(cv1);
+  cx1.clearRect(0,0,w,h);
+
+  const lambdaPx = (C/st.f)/0.35 * w/ (w) * (w*0.35/0.35); // mapear: cavidade ~35 cm de largura
+  const cavCM = 35;                          // largura da cavidade em cm
+  const pxPerCM = w/cavCM;
+  const lamCM = C/st.f*100;                  // λ em cm
+  const k = 2*Math.PI/(lamCM*pxPerCM);       // rad/px
+
+  // fundo: intensidade da onda estacionária (ventres claros)
+  const grad = cx1.createLinearGradient(0,0,w,0);
+  for(let i=0;i<=40;i++){
+    const x=i/40, amp=Math.abs(Math.sin(k*x*w));
+    grad.addColorStop(x, `rgba(255,176,0,${0.04+0.10*amp*amp})`);
+  }
+  cx1.fillStyle=grad; cx1.fillRect(0,0,w,h);
+
+  // onda estacionária E(x,t)=A sin(kx) cos(ωt)
+  const A = h*0.16, yMid = h*0.32;
+  const osc = st.running ? Math.cos(st.phase) : 1;
+  cx1.beginPath();
+  for(let x=0;x<=w;x+=2){
+    const y = yMid - A*Math.sin(k*x)*osc;
+    x===0?cx1.moveTo(x,y):cx1.lineTo(x,y);
+  }
+  cx1.strokeStyle='#FFB000'; cx1.lineWidth=2.4;
+  cx1.shadowColor='rgba(255,176,0,.7)'; cx1.shadowBlur=8;
+  cx1.stroke(); cx1.shadowBlur=0;
+
+  // envelope pontilhado
+  cx1.setLineDash([4,5]); cx1.strokeStyle='rgba(255,176,0,.28)'; cx1.lineWidth=1;
+  [1,-1].forEach(s=>{
+    cx1.beginPath();
+    for(let x=0;x<=w;x+=3){ const y=yMid - s*A*Math.abs(Math.sin(k*x)); x===0?cx1.moveTo(x,y):cx1.lineTo(x,y);}
+    cx1.stroke();
+  });
+  cx1.setLineDash([]);
+
+  // marcar nós e ventres
+  const halfPx = (lamCM/2)*pxPerCM;
+  for(let x=0;x<=w;x+=halfPx){
+    cx1.fillStyle='#3388FF'; cx1.beginPath(); cx1.arc(x,yMid,4,0,7); cx1.fill();       // nó
+    const xv=x+halfPx/2;
+    if(xv<w){ cx1.fillStyle='#FF5533'; cx1.beginPath(); cx1.arc(xv,yMid,4,0,7); cx1.fill(); } // ventre
+  }
+  // régua λ/2
+  cx1.strokeStyle='rgba(255,255,255,.4)'; cx1.fillStyle='rgba(255,255,255,.75)';
+  cx1.font='12px Sora'; 
+  if(halfPx>28){
+    const y0=yMid+A+16;
+    cx1.beginPath(); cx1.moveTo(0,y0); cx1.lineTo(halfPx,y0); cx1.stroke();
+    cx1.fillText('λ/2 = '+fmt(lamCM/2)+' cm', Math.min(6,halfPx/4), y0+15);
+  }
+
+  // ---- prato + comida ----
+  const cxP=w/2, cyP=h*0.76, rP=Math.min(w,h)*0.20;
+  if(st.running && st.prato) st.angle += 0.01;
+  // prato
+  cx1.strokeStyle='rgba(255,255,255,.35)'; cx1.lineWidth=2;
+  cx1.beginPath(); cx1.ellipse(cxP,cyP,rP*1.25,rP*0.5,0,0,7); cx1.stroke();
+  // comida: 12 fatias coloridas pela intensidade local do campo
+  for(let i=0;i<12;i++){
+    const a = st.angle + i/12*2*Math.PI;
+    const fx = cxP + Math.cos(a)*rP, fy = cyP + Math.sin(a)*rP*0.4;
+    const amp = Math.abs(Math.sin(k*fx));         // intensidade no ponto x
+    const heat = amp*amp;
+    const r2 = Math.round(60+195*heat), b2 = Math.round(220-170*heat);
+    cx1.fillStyle=`rgb(${r2},${Math.round(70+40*heat)},${b2})`;
+    cx1.beginPath(); cx1.arc(fx,fy,8,0,7); cx1.fill();
+  }
+  cx1.fillStyle='rgba(255,255,255,.75)'; cx1.font='12px Sora';
+  cx1.fillText(st.prato?'Prato girando: aquecimento uniforme':'Prato PARADO: veja as faixas quentes/frias!', 10, h-10);
+}
+
+// ---------- SIM 2: moléculas ----------
+const cv2 = $('mol'), cx2 = cv2.getContext('2d');
+const mols = Array.from({length:26},()=>({
+  x:Math.random(), y:Math.random(), th:Math.random()*6.28, jig:Math.random()*6.28
+}));
+function drawMol(){
+  const {w,h} = fit(cv2);
+  cx2.clearRect(0,0,w,h);
+
+  // campo E alternante (setas de fundo)
+  const E = st.running ? Math.sin(st.phase) : 1;
+  cx2.strokeStyle=`rgba(255,176,0,${0.15+0.25*Math.abs(E)})`; cx2.lineWidth=2;
+  for(let i=1;i<6;i++){
+    const x=w*i/6, len=26*E;
+    cx2.beginPath(); cx2.moveTo(x,h/2-len); cx2.lineTo(x,h/2+len); cx2.stroke();
+    if(Math.abs(len)>6){
+      const tip=h/2+len, s=Math.sign(len)*7;
+      cx2.beginPath(); cx2.moveTo(x-5,tip-s); cx2.lineTo(x,tip); cx2.lineTo(x+5,tip-s); cx2.stroke();
+    }
+  }
+  cx2.fillStyle='rgba(255,176,0,.7)'; cx2.font='13px Sora';
+  cx2.fillText('campo elétrico E ⇅ ('+fmt(st.f/1e9,2)+' GHz)', 10, 20);
+
+  // temperatura atual define agitação
+  const dT = Math.min(80,(st.P*st.eta*st.t)/(st.m*CAGUA));
+  const agit = 0.5 + dT/25;
+
+  // dipolos H2O
+  const target = Math.atan2(E,0.0001)>0 ? Math.PI/2 : -Math.PI/2; // alinhar com E vertical
+  mols.forEach(mo=>{
+    if(st.running){
+      // gira em direção ao campo + agitação térmica
+      let d = target - mo.th;
+      d = Math.atan2(Math.sin(d),Math.cos(d));
+      mo.th += d*0.15*Math.abs(E) + (Math.random()-0.5)*0.15*agit;
+      mo.jig += 0.1;
+      mo.x += (Math.random()-0.5)*0.004*agit;
+      mo.y += (Math.random()-0.5)*0.004*agit;
+      mo.x=Math.min(0.96,Math.max(0.04,mo.x));
+      mo.y=Math.min(0.92,Math.max(0.12,mo.y));
+    }
+    const X=mo.x*w, Y=mo.y*h, R=9;
+    // Oxigênio (negativo)
+    cx2.fillStyle='#E45540';
+    cx2.beginPath(); cx2.arc(X,Y,R,0,7); cx2.fill();
+    // Hidrogênios (positivos), ~104,5°
+    const a1=mo.th-0.91, a2=mo.th+0.91;
+    [[a1],[a2]].forEach(([a])=>{
+      cx2.fillStyle='#EDEAE2';
+      cx2.beginPath(); cx2.arc(X+Math.cos(a)*R*1.5, Y+Math.sin(a)*R*1.5, R*0.55,0,7); cx2.fill();
+    });
+    // sinais
+    cx2.fillStyle='#fff'; cx2.font='bold 10px Sora';
+    cx2.fillText('−', X-3, Y+4);
+  });
+}
+
+// ---------- loop ----------
+function loop(){
+  if(st.running) st.phase += 0.06 + 0.02*(st.f/1e9);
+  drawCavity(); drawMol();
+  requestAnimationFrame(loop);
+}
+
+// ---------- eventos ----------
+$('sF').addEventListener('input',e=>{st.f=e.target.value*1e9;updateReadouts();});
+$('sP').addEventListener('input',e=>{st.P=+e.target.value;updateReadouts();});
+$('sM').addEventListener('input',e=>{st.m=e.target.value/1000;updateReadouts();});
+$('sT').addEventListener('input',e=>{st.t=+e.target.value;updateReadouts();});
+$('sE').addEventListener('input',e=>{st.eta=e.target.value/100;updateReadouts();});
+$('btnRun').addEventListener('click',e=>{
+  st.running=!st.running;
+  e.target.classList.toggle('on',st.running);
+  e.target.textContent = st.running?'▶ Ligar':'❚❚ Pausado';
+});
+$('btnPrato').addEventListener('click',e=>{
+  st.prato=!st.prato;
+  e.target.classList.toggle('on',st.prato);
+  e.target.textContent = st.prato?'Prato girando':'Prato parado';
+});
+window.addEventListener('resize',()=>{drawCavity();drawMol();});
+
+// respeitar prefers-reduced-motion: inicia pausado
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  st.running=false;
+  $('btnRun').classList.remove('on');
+  $('btnRun').textContent='❚❚ Pausado';
+}
+
+updateReadouts();
+loop();
+</script>
+</body>
+</html>

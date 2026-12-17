@@ -1,0 +1,651 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Precessão do Giroscópio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: bancada de laboratório — palco 3D à esquerda, painel de controle à direita; teoria, experimentos e teste abaixo. Identidade IFRN (verdes). */
+:root{
+  --bg:#eef3ee; --surface:#ffffff; --surface2:#f5f8f4; --ink:#14251a; --muted:#56685b; --line:#d3ddd3;
+  --brand:#195e2c; --accent:#2f9e41; --accent-ink:#ffffff;
+  --vL:#1f8a3a; --vT:#c8191e; --vG:#2563b8; --vdL:#c98a00; --vR:#6b7a6e;
+  --wheel:#195e2c; --wheel-fill:rgba(47,158,65,.16); --grid:rgba(25,94,44,.13); --post:#6c7a70; --trail:rgba(201,138,0,.75);
+  --warn:#b45309; --ok:#1f8a3a;
+  --f-display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1510; --surface:#142019; --surface2:#18271e; --ink:#e2ece4; --muted:#93a698; --line:#28382d;
+  --brand:#8fd49b; --accent:#3fb653; --accent-ink:#06120a;
+  --vL:#56d36e; --vT:#ff6b62; --vG:#6ea8ff; --vdL:#ffc542; --vR:#9aab9e;
+  --wheel:#8fd49b; --wheel-fill:rgba(63,182,83,.18); --grid:rgba(143,212,155,.12); --post:#8a998e; --trail:rgba(255,197,66,.8);
+  --warn:#f59e0b; --ok:#56d36e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1510; --surface:#142019; --surface2:#18271e; --ink:#e2ece4; --muted:#93a698; --line:#28382d;
+  --brand:#8fd49b; --accent:#3fb653; --accent-ink:#06120a;
+  --vL:#56d36e; --vT:#ff6b62; --vG:#6ea8ff; --vdL:#ffc542; --vR:#9aab9e;
+  --wheel:#8fd49b; --wheel-fill:rgba(63,182,83,.18); --grid:rgba(143,212,155,.12); --post:#8a998e; --trail:rgba(255,197,66,.8);
+  --warn:#f59e0b; --ok:#56d36e; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+.wrap{max-width:1240px;margin:0 auto}
+header.top{padding-block:28px 18px;display:flex;flex-wrap:wrap;gap:8px 32px;align-items:flex-end;justify-content:space-between}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(28px,4.4vw,44px);line-height:1.05;margin:6px 0 0;color:var(--brand);text-wrap:balance}
+.lead{max-width:62ch;color:var(--muted);margin:0}
+h2{font-family:var(--f-display);font-weight:600;font-size:24px;margin:0 0 12px;color:var(--brand);text-wrap:balance}
+h3{font-family:var(--f-display);font-weight:600;font-size:17px;margin:0 0 6px}
+
+.lab{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:0}
+.viewport{position:relative}
+#scene{display:block;width:100%;height:clamp(340px,58vh,560px);touch-action:none;cursor:grab}
+#scene:active{cursor:grabbing}
+.inset{position:absolute;top:10px;right:10px;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:6px 6px 2px}
+.inset canvas{display:block;width:150px;height:150px}
+.inset .cap,.chartbox .cap{font-family:var(--f-mono);font-size:11px;color:var(--muted);text-align:center}
+.status{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.chip{font-family:var(--f-mono);font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);color:var(--muted)}
+.chip.ok{color:var(--ok);border-color:var(--ok)}
+.chip.warn{color:var(--warn);border-color:var(--warn)}
+.chip.bad{color:var(--vT);border-color:var(--vT);font-weight:500}
+.viewbtns{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap}
+.hint{position:absolute;right:12px;bottom:10px;font-size:12px;color:var(--muted)}
+@media (max-width:560px){.inset canvas{width:110px;height:110px}.hint{display:none}}
+.chartbox{border-top:1px solid var(--line);padding:8px 12px 10px;background:var(--surface2)}
+#chart{display:block;width:100%;height:120px}
+
+.readouts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+@media (max-width:640px){.readouts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ro{background:var(--surface);padding:10px 12px;min-width:0}
+.ro .k{font-size:12px;color:var(--muted)}
+.ro .v{font-family:var(--f-mono);font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ro .s{font-size:11.5px;color:var(--muted)}
+.ro.hl .v{color:var(--accent);font-weight:500}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.group{display:flex;flex-direction:column;gap:10px}
+.group+.group{border-top:1px solid var(--line);padding-top:12px}
+.glabel{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:500 14px var(--f-body);padding:8px 12px;border-radius:7px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.sm{font-size:12.5px;padding:5px 9px}
+.btn[aria-pressed="true"]{background:var(--brand);color:var(--surface);border-color:var(--brand)}
+.btn:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:baseline}
+.sl label{font-size:13.5px}
+.sl output{font-family:var(--f-mono);font-size:13px;font-variant-numeric:tabular-nums;color:var(--brand)}
+.sl input{grid-column:1/-1;width:100%;accent-color:var(--accent)}
+.sl .sub{grid-column:1/-1;font-size:11.5px;color:var(--muted);margin-top:-4px}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:13.5px}
+.checks label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.sw{display:inline-block;width:14px;height:3px;border-radius:2px}
+
+section.block{margin-top:28px}
+.theory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:760px){.theory{grid-template-columns:minmax(0,1fr)}}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.step .n{font-family:var(--f-mono);font-size:12px;color:var(--accent)}
+.step p{margin:6px 0;max-width:65ch}
+.eq{font-family:var(--f-mono);font-size:15px;background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin:8px 0;overflow-x:auto;white-space:nowrap}
+.eq.big{font-size:18px;color:var(--brand);border-color:var(--accent)}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px}
+.exps{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.exp{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.exp p{margin:0;font-size:14px;color:var(--muted)}
+.exp .btn{align-self:flex-start}
+.quiz{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.q p{margin:0 0 8px;font-weight:500}
+.q .opts{display:flex;flex-direction:column;gap:6px}
+.q .opts .btn{text-align:left;font-weight:400}
+.q .opts .btn.right{border-color:var(--ok);color:var(--ok);font-weight:600}
+.q .opts .btn.wrong{border-color:var(--vT);color:var(--vT)}
+.q .fb{font-size:13.5px;margin-top:8px;color:var(--muted)}
+.note{font-size:12.5px;color:var(--muted);margin-top:8px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<header class="top wrap">
+  <div>
+    <div class="eyebrow">Halliday · Física 1 · Módulo 11-9</div>
+    <h1>Precessão de um giroscópio</h1>
+  </div>
+  <p class="lead">Um giroscópio apoiado numa ponta só não cai: o torque do peso muda a <em>direção</em> do momento angular, e o eixo gira em torno da vertical. Ajuste os controles e veja L, τ e dL em ação.</p>
+</header>
+
+<main class="wrap">
+<section class="lab">
+  <div class="stage">
+    <div class="viewport">
+    <canvas id="scene" aria-label="Simulação 3D do giroscópio"></canvas>
+    <div class="status">
+      <span class="chip" id="chipState">rodando</span>
+      <span class="chip" id="chipValid">ω ≫ Ω</span>
+    </div>
+    <div class="inset">
+      <canvas id="top" width="150" height="150" aria-label="Vista de cima do vetor L"></canvas>
+      <div class="cap">vista de cima (plano xy)</div>
+    </div>
+    <div class="viewbtns">
+      <button class="btn sm" id="vPersp">Perspectiva</button>
+      <button class="btn sm" id="vSide">Lateral</button>
+      <button class="btn sm" id="vTop">De cima</button>
+    </div>
+    <div class="hint">arraste para girar a câmera</div>
+    </div>
+    <div class="readouts">
+      <div class="ro"><div class="k">Momento angular L = Iω</div><div class="v" id="rL">–</div><div class="s">kg·m²/s</div></div>
+      <div class="ro"><div class="k">Torque τ = Mgr</div><div class="v" id="rT">–</div><div class="s">N·m</div></div>
+      <div class="ro hl"><div class="k">Ω teórico = Mgr/(Iω)</div><div class="v" id="rOt">–</div><div class="s" id="rOtS">rad/s</div></div>
+      <div class="ro"><div class="k">Ω medido na simulação</div><div class="v" id="rOm">–</div><div class="s">rad/s (média)</div></div>
+      <div class="ro"><div class="k">Período de precessão 2π/Ω</div><div class="v" id="rP">–</div><div class="s">s</div></div>
+      <div class="ro"><div class="k">Razão ω/Ω</div><div class="v" id="rRat">–</div><div class="s">a teoria exige ω ≫ Ω</div></div>
+      <div class="ro"><div class="k">Elevação do eixo</div><div class="v" id="rEl">–</div><div class="s">graus acima da horizontal</div></div>
+      <div class="ro"><div class="k">Tempo simulado</div><div class="v" id="rTime">–</div><div class="s">s</div></div>
+    </div>
+    <div class="chartbox">
+      <canvas id="chart" aria-label="Gráfico da elevação do eixo no tempo"></canvas>
+      <div class="cap">elevação do eixo × tempo — as ondulações são a <b>nutação</b></div>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <div class="group">
+      <div class="row">
+        <button class="btn primary" id="bPlay">Pausar</button>
+        <button class="btn" id="bReset">Reiniciar</button>
+        <button class="btn" id="bDir" title="Inverte o sentido de rotação da roda">Inverter ω</button>
+      </div>
+      <div class="sl">
+        <label for="sSpeed">Velocidade da animação</label><output id="oSpeed">×1</output>
+        <input type="range" id="sSpeed" min="-1" max="1.6" step="0.01" value="0">
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="glabel">Roda (disco homogêneo)</div>
+      <div class="sl">
+        <label for="sF">Rotação da roda ω</label><output id="oF">–</output>
+        <input type="range" id="sF" min="0" max="60" step="any" value="20">
+        <div class="sub" id="oF2">–</div>
+      </div>
+      <div class="sl">
+        <label for="sM">Massa M</label><output id="oM">–</output>
+        <input type="range" id="sM" min="0.1" max="5" step="0.05" value="1">
+      </div>
+      <div class="sl">
+        <label for="sRw">Raio do disco R</label><output id="oRw">–</output>
+        <input type="range" id="sRw" min="0.02" max="0.6" step="0.005" value="0.08">
+        <div class="sub" id="oI">–</div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="glabel">Geometria e gravidade</div>
+      <div class="sl">
+        <label for="sr">Braço de alavanca r</label><output id="or">–</output>
+        <input type="range" id="sr" min="0.02" max="0.3" step="0.005" value="0.1">
+      </div>
+      <div class="sl">
+        <label for="sTh">Ângulo inicial do eixo com a vertical</label><output id="oTh">–</output>
+        <input type="range" id="sTh" min="20" max="110" step="1" value="90">
+        <div class="sub">90° = eixo horizontal (Fig. 11-22b)</div>
+      </div>
+      <div class="sl">
+        <label for="sG">Gravidade g</label><output id="oG">–</output>
+        <input type="range" id="sG" min="1" max="25" step="0.01" value="9.8">
+      </div>
+      <div class="row">
+        <button class="btn sm" data-g="1.62">Lua</button>
+        <button class="btn sm" data-g="9.8">Terra</button>
+        <button class="btn sm" data-g="24.79">Júpiter</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="glabel">Como o giroscópio é solto</div>
+      <div class="row">
+        <button class="btn sm" id="lSmooth" aria-pressed="true">Já precessando</button>
+        <button class="btn sm" id="lRest" aria-pressed="false">Solto em repouso</button>
+      </div>
+      <div class="sub note" style="margin-top:0">“Solto em repouso” mostra a queda inicial e a nutação antes da precessão se estabelecer.</div>
+    </div>
+
+    <div class="group">
+      <div class="glabel">Mostrar</div>
+      <div class="checks">
+        <label><input type="checkbox" id="cL" checked><span class="sw" style="background:var(--vL)"></span>L</label>
+        <label><input type="checkbox" id="cT" checked><span class="sw" style="background:var(--vT)"></span>τ</label>
+        <label><input type="checkbox" id="cdL" checked><span class="sw" style="background:var(--vdL)"></span>dL</label>
+        <label><input type="checkbox" id="cG" checked><span class="sw" style="background:var(--vG)"></span>Mg</label>
+        <label><input type="checkbox" id="cR"><span class="sw" style="background:var(--vR)"></span>r</label>
+        <label><input type="checkbox" id="cTr" checked><span class="sw" style="background:var(--vdL)"></span>rastro</label>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="glabel">Situações prontas</div>
+      <div class="row">
+        <button class="btn sm" data-preset="padrao">Giroscópio padrão</button>
+        <button class="btn sm" data-preset="p68">Pião (Prob. 68)</button>
+        <button class="btn sm" data-preset="p69">Prob. 69</button>
+      </div>
+    </div>
+  </aside>
+</section>
+
+<section class="block">
+  <h2>Por que ele não cai?</h2>
+  <div class="theory">
+    <div class="step">
+      <div class="n">1 · Sem rotação, ele cai</div>
+      <p>Com a roda parada, o peso M<b>g</b> aplicado no centro de massa, a uma distância r do apoio O, produz um torque horizontal:</p>
+      <div class="eq">τ = r · Mg · sen 90° = Mgr</div>
+      <p>Esse torque cria um momento angular a partir de zero, e o giroscópio gira para baixo em torno de O. Teste: zere ω no painel.</p>
+    </div>
+    <div class="step">
+      <div class="n">2 · Com rotação, já existe um L</div>
+      <p>A roda girando depressa tem um momento angular grande, apontando ao longo do eixo:</p>
+      <div class="eq">L = Iω &nbsp;&nbsp;(I = ½MR² para um disco)</div>
+      <p>O torque agora não cria L do nada: ele <em>modifica</em> um L que já existe. Como τ é perpendicular a L, a variação também é.</p>
+    </div>
+    <div class="step">
+      <div class="n">3 · dL tem a direção de τ</div>
+      <p>Pela segunda lei de Newton para rotações:</p>
+      <div class="eq">dL = τ dt</div>
+      <p>dL é horizontal e perpendicular a L. Um vetor que recebe acréscimos sempre perpendiculares não muda de módulo, só de direção: a ponta de L descreve um círculo no plano xy, e o eixo da roda vai junto. Isso é a precessão. Veja a vista de cima no canto do palco.</p>
+    </div>
+    <div class="step">
+      <div class="n">4 · A taxa de precessão</div>
+      <p>No intervalo dt, L gira de um ângulo dφ = dL/L = Mgr dt/(Iω). Dividindo por dt:</p>
+      <div class="eq big">Ω = <span class="frac"><span>dφ</span><span>dt</span></span> = <span class="frac"><span>Mgr</span><span>Iω</span></span> &nbsp;&nbsp;(Eq. 11-46)</div>
+      <p>Ω cai quando ω aumenta. E como I é proporcional a M, a massa se cancela: Ω não depende da massa. A equação vale também com o eixo inclinado, como num pião.</p>
+    </div>
+  </div>
+  <p class="note">A simulação não usa a Eq. 11-46: ela integra numericamente as equações completas do corpo rígido (pião simétrico pesado). Por isso aparecem a queda inicial e a nutação, e por isso o Ω medido só bate com o teórico quando ω é grande. A rotação da roda é desenhada em câmera lenta para ficar visível.</p>
+</section>
+
+<section class="block">
+  <h2>Experimentos guiados</h2>
+  <div class="exps">
+    <div class="exp"><h3>Roda parada</h3><p>Zere ω e solte. Sem momento angular inicial, o torque só consegue derrubar o giroscópio.</p><button class="btn sm" data-exp="zero">Fazer</button></div>
+    <div class="exp"><h3>Dobrar ω</h3><p>Anote Ω, depois dobre a rotação da roda. Ω deve cair à metade, e o período de precessão dobrar.</p><button class="btn sm" data-exp="dobra">Dobrar ω</button></div>
+    <div class="exp"><h3>Triplicar a massa</h3><p>Mesma forma, massa três vezes maior. Compare Ω antes e depois: não muda, porque M aparece em cima e embaixo.</p><button class="btn sm" data-exp="massa">Triplicar M</button></div>
+    <div class="exp"><h3>Inverter o giro</h3><p>Invertendo ω, L passa a apontar para o apoio e o sentido da precessão também inverte (regra da mão direita).</p><button class="btn sm" data-exp="inverte">Inverter</button></div>
+    <div class="exp"><h3>Rotação lenta</h3><p>Com ω pequeno, a hipótese ω ≫ Ω falha: a nutação fica enorme e o Ω medido se afasta do teórico.</p><button class="btn sm" data-exp="lento">Testar</button></div>
+    <div class="exp"><h3>Na Lua</h3><p>Com g seis vezes menor, o torque cai e a precessão fica seis vezes mais lenta.</p><button class="btn sm" data-exp="lua">Ir para a Lua</button></div>
+  </div>
+</section>
+
+<section class="block">
+  <h2>Teste rápido</h2>
+  <div class="quiz" id="quiz"></div>
+</section>
+</main>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const TAU=Math.PI*2;
+const fmt=(x,d=3)=>{ if(!isFinite(x)) return "—"; const a=Math.abs(x);
+  if(a!==0&&(a<1e-3||a>=1e5)) return x.toExponential(2).replace('.',',').replace('e','×10^');
+  return x.toLocaleString('pt-BR',{maximumFractionDigits:d,minimumFractionDigits:Math.min(d,a<10?2:1)}); };
+
+/* ---------- parâmetros ---------- */
+const P={M:1,r:0.10,R:0.08,f:20,dir:1,th0:90,g:9.8,launch:'smooth',speedExp:0};
+let I1,I3,w3,pPsi,tau,pPhi;
+/* estado: th (eixo x vertical), thd, ph (precessão), ps (rotação própria) */
+let S=[0,0,0,0], t=0, running=true, fallen=false, smoothFail=false;
+let trail=[], hist=[], phHist=[], psVis=0;
+
+function derived(){
+  I3=0.5*P.M*P.R*P.R; I1=P.M*P.r*P.r+0.25*P.M*P.R*P.R;
+  w3=TAU*P.f*P.dir; pPsi=I3*w3; tau=P.M*P.g*P.r;
+}
+function slowRoot(th){
+  if(pPsi===0) return null;
+  const c=Math.cos(th);
+  if(Math.abs(c)<1e-7) return tau/pPsi;
+  const disc=pPsi*pPsi-4*I1*c*tau;
+  if(disc<0) return null;
+  return (pPsi-Math.sign(pPsi)*Math.sqrt(disc))/(2*I1*c);
+}
+function reset(){
+  derived();
+  const th=P.th0*Math.PI/180;
+  let phd0=0; smoothFail=false;
+  if(P.launch==='smooth'){ const s=slowRoot(th); if(s===null){smoothFail=P.f>0;} else phd0=s; }
+  pPhi=I1*Math.sin(th)**2*phd0+pPsi*Math.cos(th);
+  S=[th,0,0,0]; t=0; fallen=false; trail=[]; hist=[]; phHist=[];
+  updateReadoutsStatic();
+}
+function deriv(s){
+  const th=s[0], thd=s[1], sn=Math.sin(th), c=Math.cos(th);
+  const sn2=Math.max(sn*sn,1e-8);
+  const phd=(pPhi-pPsi*c)/(I1*sn2);
+  const thdd=(I1*phd*phd*sn*c - pPsi*phd*sn + tau*sn)/I1;
+  return [thd,thdd,phd,w3-phd*c];
+}
+function rk4(h){
+  const a=deriv(S);
+  const b=deriv(S.map((v,i)=>v+h/2*a[i]));
+  const c=deriv(S.map((v,i)=>v+h/2*b[i]));
+  const d=deriv(S.map((v,i)=>v+h*c[i]));
+  for(let i=0;i<4;i++) S[i]+=h/6*(a[i]+2*b[i]+2*c[i]+d[i]);
+}
+function advance(simDt){
+  if(simDt<=0||fallen) return;
+  const nut=Math.abs(pPsi)/I1+Math.sqrt(tau/I1)+1;
+  let n=Math.ceil(simDt/Math.min(0.004,0.08/nut)); n=Math.min(n,8000);
+  const h=simDt/n;
+  for(let k=0;k<n;k++){ rk4(h); if(S[0]>165*Math.PI/180||S[0]<2*Math.PI/180){fallen=true;break;} }
+  t+=simDt;
+}
+
+/* ---------- controles ---------- */
+const sliders={sF:'f',sM:'M',sRw:'R',sr:'r',sTh:'th0',sG:'g'};
+function syncOutputs(){
+  $('oF').textContent=fmt(P.f,2)+' rev/s';
+  $('oF2').textContent=fmt(P.f*60,0)+' rpm · '+fmt(TAU*P.f,1)+' rad/s · sentido '+(P.dir>0?'anti-horário':'horário')+' visto pela ponta do eixo';
+  $('oM').textContent=fmt(P.M,2)+' kg';
+  $('oRw').textContent=fmt(P.R*100,1)+' cm';
+  $('or').textContent=fmt(P.r*100,1)+' cm';
+  $('oTh').textContent=P.th0+'°';
+  $('oG').textContent=fmt(P.g,2)+' m/s²';
+  $('oSpeed').textContent='×'+fmt(10**P.speedExp,2);
+  derived();
+  $('oI').textContent='I = ½MR² = '+fmt(I3,5)+' kg·m²';
+}
+function setSlidersFromP(){
+  $('sF').value=P.f; $('sM').value=P.M; $('sRw').value=P.R; $('sr').value=P.r; $('sTh').value=P.th0; $('sG').value=P.g;
+  syncOutputs();
+}
+Object.entries(sliders).forEach(([id,k])=>{
+  $(id).addEventListener('input',e=>{P[k]=parseFloat(e.target.value); syncOutputs(); reset();});
+});
+$('sSpeed').addEventListener('input',e=>{P.speedExp=parseFloat(e.target.value); syncOutputs();});
+$('bPlay').addEventListener('click',()=>{running=!running; $('bPlay').textContent=running?'Pausar':'Continuar';});
+$('bReset').addEventListener('click',()=>{reset(); running=true; $('bPlay').textContent='Pausar';});
+$('bDir').addEventListener('click',()=>{P.dir*=-1; syncOutputs(); reset();});
+document.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>{P.g=parseFloat(b.dataset.g); setSlidersFromP(); reset();}));
+function setLaunch(m){P.launch=m; $('lSmooth').setAttribute('aria-pressed',m==='smooth'); $('lRest').setAttribute('aria-pressed',m==='rest'); reset();}
+$('lSmooth').addEventListener('click',()=>setLaunch('smooth'));
+$('lRest').addEventListener('click',()=>setLaunch('rest'));
+
+const presets={
+  padrao:{M:1,r:0.10,R:0.08,f:20,dir:1,th0:90,g:9.8,launch:'smooth',speedExp:0},
+  p68:{M:0.5,r:0.04,R:Math.sqrt(2*5e-4/0.5),f:30,dir:-1,th0:30,g:9.8,launch:'smooth',speedExp:0},
+  p69:{M:1,r:0.055,R:0.5,f:1000/60,dir:1,th0:90,g:9.8,launch:'smooth',speedExp:1.3}
+};
+document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{
+  Object.assign(P,presets[b.dataset.preset]); $('sSpeed').value=P.speedExp;
+  setLaunch(P.launch); setSlidersFromP(); reset(); running=true; $('bPlay').textContent='Pausar';
+}));
+const exps={
+  zero:()=>{P.f=0;P.launch='rest';P.speedExp=-0.5;},
+  dobra:()=>{P.f=Math.min(60,P.f*2||10);},
+  massa:()=>{P.M=Math.min(5,P.M*3);},
+  inverte:()=>{P.dir*=-1;},
+  lento:()=>{Object.assign(P,{M:1,r:0.10,R:0.08,f:3,th0:90,g:9.8,launch:'rest',speedExp:0});},
+  lua:()=>{P.g=1.62;}
+};
+document.querySelectorAll('[data-exp]').forEach(b=>b.addEventListener('click',()=>{
+  exps[b.dataset.exp](); $('sSpeed').value=P.speedExp; setLaunch(P.launch); setSlidersFromP(); reset();
+  running=true; $('bPlay').textContent='Pausar';
+  document.querySelector('.stage').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+}));
+
+/* ---------- leituras ---------- */
+function OmegaT(){ return pPsi!==0 ? tau/pPsi : NaN; }
+function updateReadoutsStatic(){
+  $('rL').textContent=fmt(Math.abs(pPsi),4);
+  $('rT').textContent=fmt(tau,4);
+  const Om=OmegaT();
+  $('rOt').textContent=isFinite(Om)?fmt(Math.abs(Om),4):'— (ω = 0)';
+  $('rOtS').textContent=isFinite(Om)?('rad/s · '+(Om>0?'anti-horário':'horário')+' visto de cima'):'sem L, não há precessão';
+  $('rP').textContent=isFinite(Om)?fmt(TAU/Math.abs(Om),2):'—';
+  const rat=Math.abs(w3/Om);
+  $('rRat').textContent=isFinite(rat)?fmt(rat,0):'—';
+  const cv=$('chipValid');
+  if(!isFinite(rat)){cv.textContent='ω = 0: sem precessão';cv.className='chip bad';}
+  else if(rat>100){cv.textContent='ω ≫ Ω: Eq. 11-46 vale';cv.className='chip ok';}
+  else if(rat>10){cv.textContent='ω/Ω moderado: aproximação razoável';cv.className='chip warn';}
+  else {cv.textContent='ω pouco maior que Ω: aproximação falha';cv.className='chip bad';}
+}
+function updateReadoutsLive(){
+  // Ω medido: média em uma janela que cobre algumas nutações
+  const Tn=pPsi!==0?TAU*I1/Math.abs(pPsi):1;
+  const W=Math.max(0.5,4*Tn);
+  while(phHist.length>2&&phHist[0].t<t-W) phHist.shift();
+  if(phHist.length>1&&t>0){ const a=phHist[0],b=phHist[phHist.length-1];
+    const om=(b.ph-a.ph)/Math.max(b.t-a.t,1e-9);
+    $('rOm').textContent=(b.t-a.t>0)?fmt(Math.abs(om),4)+(Math.abs(om)>1e-6?(om>0?' ↺':' ↻'):''):'—';
+  } else $('rOm').textContent='—';
+  $('rEl').textContent=fmt(90-S[0]*180/Math.PI,1)+'°';
+  $('rTime').textContent=fmt(t,2);
+  const cs=$('chipState');
+  if(fallen){cs.textContent='o giroscópio tombou';cs.className='chip bad';}
+  else if(!running){cs.textContent='pausado';cs.className='chip';}
+  else if(smoothFail){cs.textContent='sem precessão estável: solto em repouso';cs.className='chip warn';}
+  else {cs.textContent='rodando';cs.className='chip';}
+}
+
+/* ---------- cores ---------- */
+let C={};
+function readColors(){ const cs=getComputedStyle(document.documentElement);
+  ['ink','muted','line','vL','vT','vG','vdL','vR','wheel','wheel-fill','grid','post','trail','surface','surface2','accent','brand'].forEach(k=>C[k]=cs.getPropertyValue('--'+k).trim()); }
+
+/* ---------- câmera e projeção ---------- */
+const scene=$('scene'), ctx=scene.getContext('2d');
+let cam={az:-0.75,el:0.38}, W=0,H=0,dpr=1, scale=100, cx=0, cy=0;
+function fit(){
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  const r=scene.getBoundingClientRect(); W=r.width; H=r.height;
+  scene.width=W*dpr; scene.height=H*dpr;
+  const ch=$('chart'), rc=ch.getBoundingClientRect(); ch.width=rc.width*dpr; ch.height=rc.height*dpr;
+  const tp=$('top'), rt=tp.getBoundingClientRect(); tp.width=rt.width*dpr; tp.height=rt.height*dpr;
+}
+new ResizeObserver(fit).observe(scene);
+function proj(p){
+  const ca=Math.cos(cam.az), sa=Math.sin(cam.az), ce=Math.cos(cam.el), se=Math.sin(cam.el);
+  const xr=p[0]*ca-p[1]*sa, yr=p[0]*sa+p[1]*ca;
+  return [cx+xr*scale, cy-(p[2]*ce-yr*se)*scale, p[2]*se+yr*ce];
+}
+let drag=null;
+scene.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,az:cam.az,el:cam.el}; scene.setPointerCapture(e.pointerId);});
+scene.addEventListener('pointermove',e=>{ if(!drag) return;
+  cam.az=drag.az+(e.clientX-drag.x)*0.008;
+  cam.el=Math.max(-0.2,Math.min(1.55,drag.el+(e.clientY-drag.y)*0.008)); });
+scene.addEventListener('pointerup',()=>drag=null);
+scene.addEventListener('pointercancel',()=>drag=null);
+$('vPersp').onclick=()=>{cam={az:-0.75,el:0.38}};
+$('vSide').onclick=()=>{cam={az:0,el:0.02}};
+$('vTop').onclick=()=>{cam={az:0,el:1.55}};
+
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+function line3(a,b,col,w,dash){ const A=proj(a),B=proj(b); ctx.beginPath(); ctx.setLineDash(dash||[]);
+  ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0],B[1]); ctx.strokeStyle=col; ctx.lineWidth=w; ctx.stroke(); ctx.setLineDash([]); }
+function arrow3(o,v,col,label,w=3){
+  const A=proj(o),B=proj(add(o,v)); const dx=B[0]-A[0], dy=B[1]-A[1], L=Math.hypot(dx,dy);
+  ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=w; ctx.lineCap='round';
+  if(L<3){ ctx.beginPath(); ctx.arc(A[0],A[1],4,0,TAU); ctx.fill(); }
+  else{
+    const ux=dx/L, uy=dy/L, hl=Math.min(14,L*0.45);
+    ctx.beginPath(); ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0]-ux*hl*0.8,B[1]-uy*hl*0.8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(B[0],B[1]); ctx.lineTo(B[0]-ux*hl-uy*hl*0.45,B[1]-uy*hl+ux*hl*0.45);
+    ctx.lineTo(B[0]-ux*hl+uy*hl*0.45,B[1]-uy*hl-ux*hl*0.45); ctx.closePath(); ctx.fill();
+  }
+  if(label){ ctx.font='600 15px '+getComputedStyle(document.body).getPropertyValue('--f-mono');
+    const ux=L>0?dx/L:0, uy=L>0?dy/L:-1; ctx.fillText(label,B[0]+ux*10-5,B[1]+uy*10+5); }
+}
+
+/* ---------- desenho 3D ---------- */
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+  const ext=P.r+P.R, Hp=Math.max(P.R*1.15,ext*0.55);
+  scale=Math.min(W/(2.5*ext), H/(1.25*ext+Hp+0.25*ext)*0.92);
+  cx=W*0.5; cy=H*0.12+ (ext*1.05)*scale*Math.cos(cam.el)+ (1-Math.cos(cam.el))*H*0.32;
+  cy=Math.min(cy,H*0.62);
+  const th=S[0], ph=S[2];
+  const e3=[Math.sin(th)*Math.cos(ph),Math.sin(th)*Math.sin(ph),Math.cos(th)];
+  const u=[Math.cos(th)*Math.cos(ph),Math.cos(th)*Math.sin(ph),-Math.sin(th)];
+  const v=[-Math.sin(ph),Math.cos(ph),0];
+  const O=[0,0,0], CM=mul(e3,P.r);
+
+  // chão e eixos
+  const z0=-Hp, G=ext*1.2, n=6;
+  for(let i=-n;i<=n;i++){ const k=i/n*G;
+    line3([k,-G,z0],[k,G,z0],C.grid,1); line3([-G,k,z0],[G,k,z0],C.grid,1); }
+  ctx.font='12px '+getComputedStyle(document.body).getPropertyValue('--f-mono'); ctx.fillStyle=C.muted;
+  [[G,0,z0,'x'],[0,G,z0,'y']].forEach(a=>{ line3([0,0,z0],[a[0],a[1],a[2]],C.muted,1,[4,4]); const p=proj([a[0]*1.06,a[1]*1.06,a[2]]); ctx.fillStyle=C.muted; ctx.fillText(a[3],p[0]-3,p[1]+4);});
+  line3([0,0,0],[0,0,ext*1.15],C.muted,1,[4,4]); { const p=proj([0,0,ext*1.2]); ctx.fillText('z',p[0]-3,p[1]); }
+
+  // rastro do CM
+  if($('cTr').checked&&trail.length>1){ ctx.beginPath(); trail.forEach((q,i)=>{const p=proj(q); i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);});
+    ctx.strokeStyle=C.trail; ctx.lineWidth=1.6; ctx.stroke(); }
+
+  // suporte
+  line3([0,0,z0],[0,0,0],C.post,6);
+  { const b=proj([0,0,z0]); ctx.fillStyle=C.post; ctx.beginPath(); ctx.ellipse(b[0],b[1],16,5,0,0,TAU); ctx.fill(); }
+
+  // vetor Mg (atrás da roda fica estranho; desenhado antes)
+  // roda: polígono + raios
+  const N=48, pts=[];
+  for(let i=0;i<N;i++){ const s=i/N*TAU; pts.push(proj(add(CM,add(mul(u,P.R*Math.cos(s)),mul(v,P.R*Math.sin(s)))))); }
+  const rimBehind=proj(CM)[2];
+  // eixo (haste) do apoio até depois da roda
+  line3(O,add(CM,mul(e3,Math.max(0.012,P.r*0.15))),C.ink,3.5);
+  ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath();
+  ctx.fillStyle=C['wheel-fill']; ctx.fill(); ctx.strokeStyle=C.wheel; ctx.lineWidth=3; ctx.stroke();
+  for(let k=0;k<6;k++){ const a=psVis+k*TAU/6;
+    const tip=add(CM,add(mul(u,P.R*Math.cos(a)),mul(v,P.R*Math.sin(a))));
+    line3(CM,tip,k===0?C.vdL:C.wheel,k===0?3:1.5); }
+  { const c=proj(CM); ctx.fillStyle=C.wheel; ctx.beginPath(); ctx.arc(c[0],c[1],4,0,TAU); ctx.fill(); }
+  { const o=proj(O); ctx.fillStyle=C.ink; ctx.beginPath(); ctx.arc(o[0],o[1],5,0,TAU); ctx.fill();
+    ctx.fillStyle=C.muted; ctx.font='13px '+getComputedStyle(document.body).getPropertyValue('--f-mono'); ctx.fillText('O',o[0]-16,o[1]+4); }
+
+  // vetores
+  const sgn=Math.sign(w3)||0;
+  const Lv=mul(e3,sgn*(P.r+P.R*0.95+ext*0.25));
+  const tdir=[-e3[1],e3[0],0]; const tl=Math.hypot(tdir[0],tdir[1])||1;
+  const tU=mul(tdir,1/tl);
+  if($('cR').checked) { arrow3(O,CM,C.vR,'r',2); }
+  if($('cG').checked) arrow3(CM,[0,0,-ext*0.55],C.vG,'Mg');
+  if($('cT').checked) arrow3(O,mul(tU,ext*0.7),C.vT,'τ');
+  if(sgn!==0){
+    if($('cL').checked) arrow3(O,Lv,C.vL,'L');
+    if($('cdL').checked) arrow3(Lv,mul(tU,ext*0.38),C.vdL,'dL');
+  }
+}
+
+/* ---------- vista de cima ---------- */
+function drawTop(){
+  const c=$('top'), g=c.getContext('2d'); const w=c.width/dpr, h=c.height/dpr;
+  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  const x0=w/2, y0=h/2, R=w*0.36;
+  g.strokeStyle=C.line; g.lineWidth=1;
+  g.beginPath(); g.moveTo(6,y0); g.lineTo(w-6,y0); g.moveTo(x0,6); g.lineTo(x0,h-6); g.stroke();
+  g.fillStyle=C.muted; g.font='10px '+getComputedStyle(document.body).getPropertyValue('--f-mono');
+  g.fillText('x',w-12,y0-4); g.fillText('y',x0+4,12);
+  g.setLineDash([3,3]); g.strokeStyle=C.muted; g.beginPath(); g.arc(x0,y0,R,0,TAU); g.stroke(); g.setLineDash([]);
+  const sgn=Math.sign(w3); if(!sgn){ g.fillStyle=C.muted; g.fillText('L = 0',x0+6,y0+14); return; }
+  const ph=S[2]; const a=sgn>0?ph:ph+Math.PI;
+  const hx=Math.cos(a), hy=Math.sin(a);
+  // ângulo dφ (exagerado) atrás
+  const Om=OmegaT(); const back=-Math.sign(Om)*0.5;
+  g.strokeStyle=C.vL; g.globalAlpha=0.35; g.lineWidth=2;
+  g.beginPath(); g.moveTo(x0,y0); g.lineTo(x0+R*Math.cos(a+back),y0-R*Math.sin(a+back)); g.stroke(); g.globalAlpha=1;
+  g.strokeStyle=C.vdL; g.lineWidth=1.5; g.beginPath();
+  const a1=-(a+back), a2=-a; g.arc(x0,y0,R*0.35,Math.min(a1,a2),Math.max(a1,a2)); g.stroke();
+  g.fillStyle=C.vdL; g.fillText('dφ',x0+R*0.42*Math.cos(a+back/2)-6,y0-R*0.42*Math.sin(a+back/2)+4);
+  const ar=(x1,y1,x2,y2,col)=>{ g.strokeStyle=col; g.fillStyle=col; g.lineWidth=2.5; const dx=x2-x1, dy=y2-y1, L=Math.hypot(dx,dy), ux=dx/L, uy=dy/L;
+    g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2-ux*6,y2-uy*6); g.stroke();
+    g.beginPath(); g.moveTo(x2,y2); g.lineTo(x2-ux*9-uy*4,y2-uy*9+ux*4); g.lineTo(x2-ux*9+uy*4,y2-uy*9-ux*4); g.closePath(); g.fill(); };
+  const Lx=x0+R*hx, Ly=y0-R*hy; ar(x0,y0,Lx,Ly,C.vL);
+  // τ é perpendicular à projeção horizontal do eixo (direção (-sinφ, cosφ))
+  const tx=-Math.sin(ph), ty=Math.cos(ph);
+  ar(Lx,Ly,Lx+tx*R*0.55,Ly-ty*R*0.55,C.vdL);
+  g.fillStyle=C.vL; g.font='600 11px '+getComputedStyle(document.body).getPropertyValue('--f-mono'); g.fillText('L',Lx+hx*8-3,Ly-hy*8+4);
+}
+
+/* ---------- gráfico ---------- */
+function drawChart(){
+  const c=$('chart'), g=c.getContext('2d'); const w=c.width/dpr, h=c.height/dpr;
+  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  const padL=44,padR=8,padT=8,padB=20;
+  const mono=getComputedStyle(document.body).getPropertyValue('--f-mono');
+  g.font='10.5px '+mono; g.fillStyle=C.muted;
+  if(hist.length<2){ g.fillText('aguardando dados…',padL,h/2); return; }
+  const t0=hist[0].t, t1=hist[hist.length-1].t;
+  let mn=Infinity,mx=-Infinity; hist.forEach(p=>{mn=Math.min(mn,p.e);mx=Math.max(mx,p.e);});
+  const mid=(mn+mx)/2, span=Math.max(mx-mn,4)*1.15; mn=mid-span/2; mx=mid+span/2;
+  const X=tt=>padL+(tt-t0)/Math.max(t1-t0,1e-9)*(w-padL-padR), Y=e=>padT+(mx-e)/(mx-mn)*(h-padT-padB);
+  g.strokeStyle=C.line; g.lineWidth=1;
+  for(let i=0;i<=3;i++){ const e=mn+(mx-mn)*i/3, y=Y(e); g.beginPath(); g.moveTo(padL,y); g.lineTo(w-padR,y); g.stroke();
+    g.fillText(e.toFixed(1).replace('.',',')+'°',4,y+3); }
+  g.fillText(t0.toFixed(2).replace('.',',')+' s',padL,h-5);
+  const lbl=t1.toFixed(2).replace('.',',')+' s'; g.fillText(lbl,w-padR-g.measureText(lbl).width,h-5);
+  g.beginPath(); hist.forEach((p,i)=>{const x=X(p.t),y=Y(p.e); i?g.lineTo(x,y):g.moveTo(x,y);});
+  g.strokeStyle=C.accent; g.lineWidth=2; g.stroke();
+  const last=hist[hist.length-1]; g.fillStyle=C.accent; g.beginPath(); g.arc(X(last.t),Y(last.e),3.5,0,TAU); g.fill();
+}
+
+/* ---------- laço ---------- */
+let prev=performance.now(), frame=0;
+function loop(now){
+  const rdt=Math.min((now-prev)/1000,0.05); prev=now;
+  if(frame++%30===0) readColors();
+  if(running&&!fallen){
+    advance(rdt*10**P.speedExp);
+    const th=S[0],ph=S[2];
+    trail.push([P.r*Math.sin(th)*Math.cos(ph),P.r*Math.sin(th)*Math.sin(ph),P.r*Math.cos(th)]);
+    if(trail.length>700) trail.shift();
+    hist.push({t,e:90-th*180/Math.PI}); if(hist.length>500) hist.shift();
+    phHist.push({t,ph}); if(phHist.length>4000) phHist.shift();
+    const spin=w3-deriv(S)[2]*Math.cos(th);
+    psVis+=Math.sign(spin)*Math.min(Math.abs(spin),9)*rdt;
+  }
+  if(W>0){ draw(); drawTop(); drawChart(); }
+  if(frame%6===0) updateReadoutsLive();
+  requestAnimationFrame(loop);
+}
+
+/* ---------- teste rápido ---------- */
+const Q=[
+  {q:'Se a rotação da roda ω dobrar, a taxa de precessão Ω…',o:['dobra','cai à metade','não muda'],c:1,
+   e:'Ω = Mgr/(Iω): ω está no denominador. L fica maior e o mesmo torque gira esse vetor mais devagar.'},
+  {q:'Trocando a roda por outra de mesma forma e massa 3 vezes maior, Ω…',o:['triplica','cai a 1/3','não muda'],c:2,
+   e:'O torque Mgr triplica, mas I = ½MR² também triplica. A massa se cancela na Eq. 11-46.'},
+  {q:'Qual é a direção de dL num pequeno intervalo dt?',o:['A mesma de τ: horizontal e perpendicular a L','A mesma de L, ao longo do eixo','Vertical para baixo, como o peso'],c:0,
+   e:'dL = τ dt. Como τ ⊥ L, L muda só de direção, e o eixo gira em torno de z.'},
+  {q:'Com a roda parada (ω = 0), ao soltar o giroscópio ele…',o:['precessa muito rápido','cai, girando em torno de O','fica parado na horizontal'],c:1,
+   e:'Sem L inicial, o torque cria momento angular a partir de zero no plano vertical: o giroscópio tomba (Fig. 11-22a).'}
+];
+const qz=$('quiz');
+Q.forEach((it,qi)=>{
+  const d=document.createElement('div'); d.className='q';
+  d.innerHTML='<p>'+(qi+1)+'. '+it.q+'</p><div class="opts"></div><div class="fb" hidden></div>';
+  const opts=d.querySelector('.opts'), fb=d.querySelector('.fb');
+  it.o.forEach((txt,oi)=>{ const b=document.createElement('button'); b.className='btn'; b.id='q'+qi+'o'+oi; b.textContent=txt;
+    b.onclick=()=>{ opts.querySelectorAll('.btn').forEach(x=>x.classList.remove('right','wrong'));
+      b.classList.add(oi===it.c?'right':'wrong'); fb.hidden=false;
+      fb.textContent=(oi===it.c?'Correto. ':'Ainda não. ')+it.e; };
+    opts.appendChild(b); });
+  qz.appendChild(d);
+});
+
+readColors(); setSlidersFromP(); reset(); fit();
+requestAnimationFrame(loop);
+})();
+</script>
+
+</body></html>

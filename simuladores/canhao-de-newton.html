@@ -1,0 +1,365 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Canhão de Newton</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: simulador em duas colunas (céu + painel de controle) no topo, teoria em coluna de leitura abaixo */
+:root{
+  --bg:#f4f7f4; --surface:#ffffff; --fg:#14211a; --muted:#566a5d; --line:#d5e0d8;
+  --accent:#1e8a3a; --accent-strong:#14632a; --accent-soft:#e2f1e5;
+  --warn:#b4541a; --ok:#1e8a3a; --info:#2468a8;
+  --sky:#060b14;
+  --display:"Archivo",system-ui,sans-serif;
+  --body:"Source Serif 4",Georgia,serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1410; --surface:#141e18; --fg:#e4ede6; --muted:#93a89a; --line:#26352c;
+  --accent:#4cc46a; --accent-strong:#7ad893; --accent-soft:#1a2e20;
+  --warn:#f0965a; --ok:#4cc46a; --info:#6fb0ee; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1410; --surface:#141e18; --fg:#e4ede6; --muted:#93a89a; --line:#26352c;
+  --accent:#4cc46a; --accent-strong:#7ad893; --accent-soft:#1a2e20;
+  --warn:#f0965a; --ok:#4cc46a; --info:#6fb0ee; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:17px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 64px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:28px}
+header{display:grid;gap:6px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,5vw,48px);line-height:1.05;margin:0;text-wrap:balance;letter-spacing:-.01em}
+.lede{margin:0;color:var(--muted);max-width:62ch}
+.sim{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media (max-width:880px){.sim{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:var(--sky);border-radius:14px;overflow:hidden;aspect-ratio:1/1;max-width:100%}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;left:12px;top:12px;font-family:var(--mono);font-size:12px;color:#cfe3d4;background:rgba(6,11,20,.72);
+  padding:8px 10px;border-radius:8px;display:grid;grid-template-columns:auto auto;gap:2px 12px;font-variant-numeric:tabular-nums}
+.hud b{font-weight:500;color:#fff;text-align:right}
+.status{position:absolute;right:12px;top:12px;font-family:var(--display);font-weight:700;font-size:13px;padding:6px 10px;border-radius:999px;background:#253a2c;color:#d9f3df}
+.status[data-k="impact"]{background:#5a2a12;color:#ffd9c2}
+.status[data-k="escape"]{background:#173a5c;color:#d4e8ff}
+.status[data-k="orbit"]{background:#1e5a2e;color:#d9f3df}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:16px}
+.ctl{display:grid;gap:6px}
+.ctl label{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--display);font-weight:600;font-size:14px}
+.ctl output{font-family:var(--mono);font-size:14px;color:var(--accent-strong);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets button{font-family:var(--mono);font-size:12.5px;padding:6px 9px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.presets button:hover{border-color:var(--accent)}
+.actions{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+.actions button{font-family:var(--display);font-weight:700;font-size:15px;padding:11px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.actions .fire{background:var(--accent);border-color:var(--accent);color:#fff}
+.actions .fire:hover{background:var(--accent-strong)}
+:root:not([data-theme="light"]) .actions .fire{color:#06130a}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .actions .fire{color:#fff}}
+:root[data-theme="light"] .actions .fire{color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pred{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:4px;font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums}
+.pred div{display:flex;justify-content:space-between;gap:10px}
+.pred span:first-child{color:var(--muted)}
+.pred .type{font-family:var(--display);font-weight:700;font-size:15px;margin-top:4px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;font-family:var(--display)}
+.theory{max-width:760px;display:grid;gap:4px}
+.theory h2{font-family:var(--display);font-weight:800;font-size:26px;margin:28px 0 4px;text-wrap:balance}
+.theory h3{font-family:var(--display);font-weight:700;font-size:19px;margin:20px 0 2px}
+.theory p{margin:6px 0}
+.eq{font-family:var(--body);font-size:20px;text-align:center;margin:12px 0;padding:12px;background:var(--accent-soft);border-radius:10px;overflow-x:auto}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;font-size:.9em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.tbl{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-family:var(--display);font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+td.n{font-family:var(--mono);font-size:14px;white-space:nowrap}
+ol.q li{margin:6px 0}
+.note{font-size:15px;color:var(--muted)}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Gravitação · Principia, Livro III</div>
+    <h1>O canhão de Newton</h1>
+    <p class="lede">Do alto de uma montanha muito alta, uma bala é disparada na horizontal. Aumente a velocidade e veja a queda virar órbita, e a órbita virar fuga. Sem ar, só gravidade.</p>
+  </header>
+
+  <section class="sim">
+    <div class="stage" id="stage">
+      <canvas id="cv" aria-label="Simulação da trajetória da bala em torno da Terra"></canvas>
+      <div class="hud">
+        <span>t</span><b id="hT">0 s</b>
+        <span>v</span><b id="hV">0 km/s</b>
+        <span>altitude</span><b id="hH">0 km</b>
+        <span>distância</span><b id="hD">0 km</b>
+      </div>
+      <div class="status" id="status" data-k="idle">Pronto</div>
+    </div>
+
+    <div class="panel">
+      <div class="ctl">
+        <label for="v">Velocidade de disparo <output id="vOut">6,00 km/s</output></label>
+        <input type="range" id="v" min="0.5" max="12" step="0.01" value="6">
+        <div class="presets" id="presets">
+          <button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button>
+          <button data-p="circ">v circular</button><button data-v="9">9</button>
+          <button data-p="esc">v escape</button><button data-v="11.5">11,5</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <label for="h">Altura da montanha <output id="hOut">600 km</output></label>
+        <input type="range" id="h" min="0" max="3000" step="10" value="600">
+      </div>
+      <div class="ctl">
+        <label for="z">Campo de visão <output id="zOut">3,0 R⊕</output></label>
+        <input type="range" id="z" min="1.3" max="12" step="0.1" value="3">
+      </div>
+      <div class="ctl">
+        <label for="w">Aceleração do tempo <output id="wOut">×600</output></label>
+        <input type="range" id="w" min="50" max="5000" step="50" value="600">
+      </div>
+      <label class="chk"><input type="checkbox" id="keep" checked> Manter disparos anteriores</label>
+      <label class="chk"><input type="checkbox" id="ref" checked> Mostrar órbita circular de referência</label>
+      <div class="actions">
+        <button class="fire" id="fire">Disparar</button>
+        <button id="pause">Pausar</button>
+        <button id="clear">Limpar</button>
+      </div>
+      <div class="pred" aria-live="polite">
+        <div><span>v circular nessa altura</span><span id="pC">–</span></div>
+        <div><span>v de escape nessa altura</span><span id="pE">–</span></div>
+        <div><span>excentricidade e</span><span id="pEcc">–</span></div>
+        <div><span>energia específica ε</span><span id="pEn">–</span></div>
+        <div><span>período (se fechada)</span><span id="pT">–</span></div>
+        <div class="type" id="pType">–</div>
+      </div>
+    </div>
+  </section>
+
+  <article class="theory">
+    <h2>A ideia de Newton</h2>
+    <p>No <em>De mundi systemate</em>, texto que deu origem ao Livro III dos <em>Principia</em> (1687), Newton imagina um projétil lançado horizontalmente do topo de uma montanha. Com pouca velocidade, ele cai perto da base. Com mais velocidade, cai mais longe. Como a Terra é redonda, existe uma velocidade em que o chão "se curva para baixo" exatamente na mesma proporção em que a bala cai. A bala continua caindo para sempre, sem nunca tocar o solo. Isso é uma órbita.</p>
+    <p>O ponto central do argumento é que <strong>a mesma gravidade</strong> que derruba uma maçã mantém a Lua em órbita. Não existe uma física "celeste" separada da física "terrestre".</p>
+
+    <h3>Quanto a bala cai e quanto a Terra se curva</h3>
+    <p>Em 1 s, um corpo em queda livre desce <i>d</i> = <i>g</i>t²/2 ≈ 4,9 m. Para a superfície da Terra ficar 4,9 m abaixo da linha horizontal, é preciso avançar uma distância <i>s</i> tal que <i>s</i>²/(2R) ≈ 4,9 m:</p>
+    <div class="eq"><i>s</i> = √(2 · 6,371×10⁶ m · 4,9 m) ≈ 7,9 km</div>
+    <p>Ou seja, a cerca de 7,9 km/s a bala cai 4,9 m a cada segundo, mas o chão também "desce" 4,9 m. Ela nunca alcança o solo.</p>
+
+    <h3>Velocidade orbital circular</h3>
+    <p>Numa órbita circular de raio <i>r</i>, a gravidade faz o papel da força centrípeta:</p>
+    <div class="eq"><span class="frac"><span><i>GMm</i></span><span><i>r</i>²</span></span> = <span class="frac"><span><i>m v</i>²</span><span><i>r</i></span></span> &nbsp;⟹&nbsp; <i>v</i><sub>c</sub> = √(<i>GM</i>/<i>r</i>)</div>
+    <p>Na superfície (<i>r</i> = R⊕ = 6371 km, <i>GM</i> = 3,986×10¹⁴ m³/s²), <i>v</i><sub>c</sub> ≈ 7,91 km/s. A 420 km de altitude, onde fica a Estação Espacial, <i>v</i><sub>c</sub> ≈ 7,66 km/s, com período de cerca de 93 min.</p>
+
+    <h3>Velocidade de escape</h3>
+    <p>A bala escapa quando sua energia mecânica por unidade de massa deixa de ser negativa:</p>
+    <div class="eq">ε = <span class="frac"><span><i>v</i>²</span><span>2</span></span> − <span class="frac"><span><i>GM</i></span><span><i>r</i></span></span> ≥ 0 &nbsp;⟹&nbsp; <i>v</i><sub>e</sub> = √(2<i>GM</i>/<i>r</i>) = √2 · <i>v</i><sub>c</sub></div>
+    <p>Na superfície, <i>v</i><sub>e</sub> ≈ 11,19 km/s. Repare que ela não depende da massa da bala nem da direção do disparo.</p>
+
+    <h3>As trajetórias são cônicas</h3>
+    <p>Sob uma força que varia com 1/<i>r</i>², toda trajetória é uma cônica com o centro da Terra num dos focos. Para um disparo horizontal a partir de <i>r</i>₀, a excentricidade é</p>
+    <div class="eq"><i>e</i> = | <span class="frac"><span><i>r</i>₀ <i>v</i>²</span><span><i>GM</i></span></span> − 1 | = | (<i>v</i>/<i>v</i><sub>c</sub>)² − 1 |</div>
+    <div class="tbl"><table>
+      <thead><tr><th>Velocidade</th><th>Energia ε</th><th>e</th><th>Trajetória</th></tr></thead>
+      <tbody>
+        <tr><td class="n">v &lt; v<sub>c</sub></td><td>negativa</td><td class="n">0 &lt; e &lt; 1</td><td>Elipse com <b>apogeu</b> no canhão. Se o perigeu fica abaixo da superfície, a bala colide com a Terra. É o arco de "queda" que vemos no dia a dia.</td></tr>
+        <tr><td class="n">v = v<sub>c</sub></td><td>−GM/2r</td><td class="n">0</td><td>Circunferência.</td></tr>
+        <tr><td class="n">v<sub>c</sub> &lt; v &lt; v<sub>e</sub></td><td>negativa</td><td class="n">0 &lt; e &lt; 1</td><td>Elipse com <b>perigeu</b> no canhão. A bala sempre volta ao ponto de partida.</td></tr>
+        <tr><td class="n">v = v<sub>e</sub></td><td>0</td><td class="n">1</td><td>Parábola. Escapa com velocidade que tende a zero.</td></tr>
+        <tr><td class="n">v &gt; v<sub>e</sub></td><td>positiva</td><td class="n">&gt; 1</td><td>Hipérbole. Escapa com velocidade residual.</td></tr>
+      </tbody>
+    </table></div>
+    <p>Para órbitas fechadas, o semieixo maior vem da energia, <i>a</i> = −<i>GM</i>/(2ε), e o período segue a 3ª lei de Kepler: <i>T</i> = 2π √(<i>a</i>³/<i>GM</i>).</p>
+
+    <h3>Sobre o modelo do simulador</h3>
+    <p class="note">A Terra é tratada como esfera homogênea sem rotação e sem atmosfera, e a montanha é exagerada (centenas de km) para que o efeito apareça na tela. A trajetória é obtida integrando numericamente <b>a</b> = −<i>GM</i><b>r</b>/<i>r</i>³ (Verlet, passo de 1 s), sem usar as fórmulas acima. Por isso, comparar o que a simulação mostra com a previsão teórica do painel é um bom exercício.</p>
+
+    <h3>Para explorar em sala</h3>
+    <ol class="q">
+      <li>Com a montanha a 600 km, encontre por tentativa a menor velocidade em que a bala não atinge o solo. Compare com <i>v</i><sub>c</sub> e explique por que o valor encontrado é <em>menor</em> que <i>v</i><sub>c</sub>.</li>
+      <li>Dispare a 9 km/s e meça o período no relógio da simulação. Compare com 2π√(<i>a</i>³/<i>GM</i>).</li>
+      <li>Por que a razão <i>v</i><sub>e</sub>/<i>v</i><sub>c</sub> é sempre √2, em qualquer altitude?</li>
+      <li>Se a Terra tivesse o dobro da massa e o mesmo raio, que velocidade colocaria a bala em órbita rasante?</li>
+    </ol>
+  </article>
+</div>
+
+<script>
+(()=>{
+const GM=3.986e14, R=6.371e6;
+const $=id=>document.getElementById(id);
+const cv=$('cv'), ctx=cv.getContext('2d'), stage=$('stage');
+const vIn=$('v'), hIn=$('h'), zIn=$('z'), wIn=$('w');
+const fmt=(x,d=2)=>x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const colors=['#7fe08f','#ffcf5c','#6fc3ff','#ff8f6b','#d59cff','#5ce0d0','#ff6fae'];
+let shots=[], cur=null, paused=false, colorIdx=0, W=600, dpr=1;
+const stars=Array.from({length:180},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.2+.2,a:Math.random()*.6+.2}));
+
+function resize(){
+  dpr=window.devicePixelRatio||1;
+  W=stage.clientWidth;
+  cv.width=W*dpr; cv.height=W*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+new ResizeObserver(()=>{resize();draw();}).observe(stage);
+
+const H=()=>+hIn.value*1e3, r0=()=>R+H();
+const scale=()=>(W/2)/( +zIn.value*R );
+const toPx=(x,y)=>[W/2+x*scale(), W/2 - y*scale()];
+
+function predict(){
+  const v=+vIn.value*1e3, r=r0();
+  const vc=Math.sqrt(GM/r), ve=Math.sqrt(2*GM/r);
+  const k=r*v*v/GM, e=Math.abs(k-1), en=v*v/2-GM/r;
+  $('pC').textContent=fmt(vc/1e3)+' km/s';
+  $('pE').textContent=fmt(ve/1e3)+' km/s';
+  $('pEcc').textContent=fmt(e,3);
+  $('pEn').textContent=fmt(en/1e6,2)+' MJ/kg';
+  let type, T='–';
+  if(en<0){
+    const a=-GM/(2*en);
+    T=fmtTime(2*Math.PI*Math.sqrt(a**3/GM));
+    if(Math.abs(e)<0.005) type='Circunferência';
+    else if(v<vc){
+      const rp=2*a-r;
+      type= rp<R ? 'Elipse que corta a Terra: colisão' : 'Elipse (apogeu no canhão)';
+      if(rp<R) T='–';
+    } else type='Elipse (perigeu no canhão)';
+  } else type= Math.abs(e-1)<0.005 ? 'Parábola: escape' : 'Hipérbole: escape';
+  $('pT').textContent=T; $('pType').textContent=type;
+}
+function fmtTime(s){
+  if(s<3600) return fmt(s/60,1)+' min';
+  return fmt(s/3600,2)+' h';
+}
+
+function fire(){
+  if(!$('keep').checked) shots=[];
+  const v=+vIn.value*1e3, r=r0();
+  cur={x:0,y:r,vx:v,vy:0,t:0,pts:[[0,r]],col:colors[colorIdx++%colors.length],
+       ang:0,lastAng:Math.atan2(r,0),closed:false,done:false,lastPt:0};
+  shots.push(cur);
+  setStatus('flight','Em voo');
+  paused=false; $('pause').textContent='Pausar';
+}
+function accel(x,y){const r2=x*x+y*y, r=Math.sqrt(r2), f=-GM/(r2*r);return [f*x,f*y];}
+function step(s,h){
+  let [ax,ay]=accel(s.x,s.y);
+  s.vx+=ax*h/2; s.vy+=ay*h/2;
+  s.x+=s.vx*h; s.y+=s.vy*h;
+  [ax,ay]=accel(s.x,s.y);
+  s.vx+=ax*h/2; s.vy+=ay*h/2;
+  s.t+=h;
+  const a=Math.atan2(s.y,s.x); let d=a-s.lastAng;
+  if(d>Math.PI) d-=2*Math.PI; if(d<-Math.PI) d+=2*Math.PI;
+  s.ang+=d; s.lastAng=a;
+  const r=Math.hypot(s.x,s.y);
+  if(r<=R){ // colisão
+    const k=R/r; s.x*=k; s.y*=k; s.pts.push([s.x,s.y]); s.done=true;
+    setStatus('impact','Colidiu com a Terra'); return;
+  }
+  if(!s.closed && Math.abs(s.ang)>=2*Math.PI){ s.closed=true; s.pts.push([s.x,s.y]); setStatus('orbit','Em órbita'); }
+  if(r>60*R){ s.done=true; setStatus('escape','Escapou'); return; }
+  if(!s.closed && s.t-s.lastPt>=10){ s.pts.push([s.x,s.y]); s.lastPt=s.t; }
+}
+function setStatus(k,txt){const el=$('status');el.dataset.k=k;el.textContent=txt;}
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  if(cur && !cur.done && !paused){
+    let simT=dt*+wIn.value; const h=1;
+    while(simT>0 && !cur.done){ step(cur,Math.min(h,simT)); simT-=h; }
+    if(cur.y<0 && !cur.closed && Math.hypot(cur.x,cur.y)>R && cur.t>0 && Math.abs(cur.ang)>Math.PI && cur.done===false){}
+  }
+  draw(); hud();
+  requestAnimationFrame(loop);
+}
+function hud(){
+  const s=cur; if(!s) return;
+  const r=Math.hypot(s.x,s.y), v=Math.hypot(s.vx,s.vy);
+  $('hT').textContent=fmtTime(s.t).replace(' min',' min');
+  $('hV').textContent=fmt(v/1e3)+' km/s';
+  $('hH').textContent=fmt((r-R)/1e3,0)+' km';
+  $('hD').textContent=fmt(Math.abs(s.ang)*R/1e3,0)+' km';
+}
+
+function draw(){
+  ctx.fillStyle='#060b14'; ctx.fillRect(0,0,W,W);
+  for(const s of stars){ctx.fillStyle=`rgba(220,235,255,${s.a})`;ctx.beginPath();ctx.arc(s.x*W,s.y*W,s.r,0,7);ctx.fill();}
+  const sc=scale(), [cx,cy]=toPx(0,0), rp=R*sc;
+  // atmosfera
+  const g=ctx.createRadialGradient(cx,cy,rp*.98,cx,cy,rp*1.08);
+  g.addColorStop(0,'rgba(110,190,255,.35)'); g.addColorStop(1,'rgba(110,190,255,0)');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,rp*1.08,0,7); ctx.fill();
+  // Terra
+  const eg=ctx.createRadialGradient(cx-rp*.35,cy-rp*.4,rp*.1,cx,cy,rp);
+  eg.addColorStop(0,'#3f8fd0'); eg.addColorStop(.7,'#1d4f86'); eg.addColorStop(1,'#123459');
+  ctx.fillStyle=eg; ctx.beginPath(); ctx.arc(cx,cy,rp,0,7); ctx.fill();
+  // continentes estilizados
+  ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,rp,0,7); ctx.clip();
+  ctx.fillStyle='rgba(62,150,80,.75)';
+  [[-.3,-.2,.35,.22],[.35,.25,.3,.35],[-.15,.45,.25,.15],[.4,-.45,.2,.12]].forEach(([x,y,a,b])=>{
+    ctx.beginPath(); ctx.ellipse(cx+x*rp,cy+y*rp,a*rp,b*rp,x*2,0,7); ctx.fill();});
+  ctx.restore();
+  // órbita de referência
+  if($('ref').checked){
+    ctx.setLineDash([4,6]); ctx.strokeStyle='rgba(255,255,255,.28)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.arc(cx,cy,r0()*sc,0,7); ctx.stroke(); ctx.setLineDash([]);
+  }
+  // montanha
+  const hm=H()*sc, base=Math.max(10, hm*.9+6);
+  ctx.fillStyle='#7a6a55';
+  ctx.beginPath(); ctx.moveTo(cx-base,cy-rp+ (base*base)/(2*rp)); ctx.lineTo(cx,cy-rp-hm); ctx.lineTo(cx+base,cy-rp+(base*base)/(2*rp)); ctx.closePath(); ctx.fill();
+  if(hm>16){ctx.fillStyle='#e8eef2';ctx.beginPath();ctx.moveTo(cx-hm*.18,cy-rp-hm*.8);ctx.lineTo(cx,cy-rp-hm);ctx.lineTo(cx+hm*.18,cy-rp-hm*.8);ctx.closePath();ctx.fill();}
+  // canhão
+  ctx.save(); ctx.translate(cx,cy-rp-hm); ctx.fillStyle='#2b2b2b';
+  ctx.fillRect(-4,-9,18,6); ctx.beginPath(); ctx.arc(0,-3,4,0,7); ctx.fill(); ctx.restore();
+  // trajetórias
+  for(const s of shots){
+    ctx.strokeStyle=s.col; ctx.lineWidth=2; ctx.globalAlpha= s===cur?1:.7;
+    ctx.beginPath();
+    s.pts.forEach(([x,y],i)=>{const [px,py]=toPx(x,y); i?ctx.lineTo(px,py):ctx.moveTo(px,py);});
+    if(!s.closed){const [px,py]=toPx(s.x,s.y); ctx.lineTo(px,py);}
+    ctx.stroke(); ctx.globalAlpha=1;
+    const [bx,by]=toPx(s.x,s.y);
+    ctx.fillStyle=s.col; ctx.beginPath(); ctx.arc(bx,by,s===cur?5:3.5,0,7); ctx.fill();
+    if(s===cur && !s.done){ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(bx,by,8,0,7);ctx.stroke();}
+  }
+  // escala
+  ctx.fillStyle='rgba(220,235,255,.7)'; ctx.font='11px "IBM Plex Mono", monospace';
+  const bar=1000e3*sc; ctx.fillRect(12,W-18,bar,2); ctx.fillText('1000 km',12,W-24);
+}
+
+function sync(){
+  $('vOut').textContent=fmt(+vIn.value)+' km/s';
+  $('hOut').textContent=(+hIn.value).toLocaleString('pt-BR')+' km';
+  $('zOut').textContent=fmt(+zIn.value,1)+' R⊕';
+  $('wOut').textContent='×'+(+wIn.value).toLocaleString('pt-BR');
+  predict(); draw();
+}
+[vIn,hIn,zIn,wIn,$('ref')].forEach(el=>el.addEventListener('input',sync));
+$('presets').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  let v=b.dataset.v? +b.dataset.v : b.dataset.p==='circ'? Math.sqrt(GM/r0())/1e3 : Math.sqrt(2*GM/r0())/1e3+0.005;
+  vIn.value=v.toFixed(2); sync(); fire();
+});
+$('fire').addEventListener('click',fire);
+$('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Seguir':'Pausar';});
+$('clear').addEventListener('click',()=>{shots=[];cur=null;setStatus('idle','Pronto');
+  ['hT','hV','hH','hD'].forEach(id=>$(id).textContent='–');draw();});
+
+resize(); sync();
+// estado inicial: alguns disparos de exemplo já feitos
+(function seed(){
+  const keep=$('keep').checked;
+  [4,6,7.0].forEach(v=>{vIn.value=v; fire(); while(!cur.done && !cur.closed && cur.t<1e5) step(cur,1);});
+  vIn.value=6; sync(); setStatus('idle','Pronto');
+})();
+requestAnimationFrame(loop);
+})();
+</script>
+
+</body></html>

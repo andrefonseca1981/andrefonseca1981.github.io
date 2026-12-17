@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de superfícies quádricas</title>
+<style>
+  :root { --navy:#1F3864; --red:#C00000; --green:#2E7D32; --blue:#1565C0; --gray:#6B7280; --bg:#F3F6FB; --line:#C9D3E6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: Calibri, "Segoe UI", Carlito, Arial, sans-serif; color:#1A1A1A; background:#fff; }
+  header { background:var(--navy); color:#fff; padding:12px 20px; display:flex; align-items:baseline; gap:18px; flex-wrap:wrap; }
+  header h1 { font-family: Cambria, Georgia, serif; font-size:24px; margin:0; font-weight:700; }
+  header span { color:#D9E2F0; font-size:15px; }
+  main { display:grid; grid-template-columns: 330px 1fr 300px; gap:14px; padding:14px; min-height: calc(100vh - 60px); }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+  .panel { background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .panel h2 { font-family: Cambria, Georgia, serif; color:var(--navy); font-size:18px; margin:2px 0 10px; }
+  label { display:block; font-size:15px; margin:10px 0 4px; color:#333; }
+  select, button { font: inherit; font-size:15px; }
+  select { width:100%; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  .row { display:flex; align-items:center; gap:8px; }
+  .row input[type=range] { flex:1; }
+  .val { width:46px; text-align:right; font-variant-numeric: tabular-nums; color:var(--navy); font-weight:700; }
+  .seg { display:flex; gap:6px; margin-top:4px; }
+  .seg button { flex:1; padding:6px 0; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+  .seg button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .seg button:disabled { opacity:.35; cursor:default; }
+  .chk { display:flex; align-items:center; gap:8px; font-size:15px; margin:6px 0; }
+  .btn { padding:7px 12px; border:none; border-radius:6px; background:var(--red); color:#fff; cursor:pointer; }
+  .btn.alt { background:var(--navy); }
+  #stage { position:relative; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; min-height:520px; }
+  #cv { width:100%; height:100%; display:block; cursor:grab; touch-action:none; }
+  #cv:active { cursor:grabbing; }
+  #eq { position:absolute; left:14px; top:10px; background:rgba(255,255,255,.92); border:1px solid var(--line); border-radius:8px;
+        padding:8px 14px; font-size:24px; font-family: "Cambria Math", Cambria, "Times New Roman", serif; color:var(--navy); }
+  #name { position:absolute; left:14px; bottom:10px; font-family: Cambria, Georgia, serif; font-size:20px; color:var(--green); font-weight:700;
+          background:rgba(255,255,255,.9); padding:4px 10px; border-radius:6px; }
+  #hint { position:absolute; right:12px; bottom:10px; font-size:13px; color:var(--gray); }
+  .fr { display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; margin:0 2px; font-size:.82em; line-height:1.05; }
+  .fr > span:first-child { border-bottom:1.5px solid currentColor; padding:0 3px; }
+  i.v { font-style:italic; }
+  #inset { width:100%; aspect-ratio: 1 / 1; background:#fff; border:1px solid var(--line); border-radius:8px; display:block; }
+  #trname { font-size:16px; margin:8px 0 2px; color:var(--red); font-weight:700; }
+  #info { font-size:15px; line-height:1.4; }
+  #info b { color:var(--navy); }
+  .small { font-size:13px; color:var(--gray); }
+  footer { text-align:center; font-size:13px; color:var(--gray); padding:6px 0 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Superfícies quádricas</h1>
+  <span>Simulador 3D · Geometria Analítica · Prof. André Fonseca · IFRN – Campus Santa Cruz</span>
+</header>
+<main>
+  <section class="panel">
+    <h2>Superfície</h2>
+    <label for="preset">Questões da aula</label>
+    <select id="preset"></select>
+    <label for="type">Tipo</label>
+    <select id="type"></select>
+    <label>Eixo da superfície</label>
+    <div class="seg" id="axisSeg">
+      <button data-ax="x">Ox</button><button data-ax="y">Oy</button><button data-ax="z" class="on">Oz</button>
+    </div>
+    <label>Semieixos / parâmetros</label>
+    <div class="row"><span>a</span><input type="range" id="pa" min="0.5" max="4" step="0.25" value="2"><span class="val" id="va">2</span></div>
+    <div class="row"><span>b</span><input type="range" id="pb" min="0.5" max="4" step="0.25" value="3"><span class="val" id="vb">3</span></div>
+    <div class="row"><span>c</span><input type="range" id="pc" min="0.5" max="4" step="0.25" value="4"><span class="val" id="vc">4</span></div>
+    <h2 style="margin-top:16px">Revolução</h2>
+    <div class="row"><span>θ</span><input type="range" id="rot" min="10" max="360" step="5" value="360"><span class="val" id="vrot">360°</span></div>
+    <div class="row" style="margin-top:6px"><button class="btn" id="anim">▶ Girar a geratriz</button>
+      <span class="small" id="revnote"></span></div>
+    <h2 style="margin-top:16px">Exibição</h2>
+    <div class="chk"><input type="checkbox" id="ctr" checked><label for="ctr" style="margin:0">Traços nos planos coordenados</label></div>
+    <div class="chk"><input type="checkbox" id="cwire" checked><label for="cwire" style="margin:0">Malha</label></div>
+    <div class="chk"><input type="checkbox" id="cbox"><label for="cbox" style="margin:0">Caixa de referência</label></div>
+    <div class="row"><span>Opacidade</span><input type="range" id="op" min="0.15" max="1" step="0.05" value="0.75"></div>
+    <div class="row" style="margin-top:8px"><button class="btn alt" id="reset">Vista inicial</button></div>
+  </section>
+
+  <section id="stage">
+    <canvas id="cv"></canvas>
+    <div id="eq"></div>
+    <div id="name"></div>
+    <div id="hint">arraste para girar · role para aproximar</div>
+  </section>
+
+  <section class="panel">
+    <h2>Plano de corte</h2>
+    <div class="seg" id="cutSeg">
+      <button data-c="none" class="on">nenhum</button><button data-c="x">x = k</button><button data-c="y">y = k</button><button data-c="z">z = k</button>
+    </div>
+    <div class="row" style="margin-top:8px"><span>k</span><input type="range" id="pk" min="-5" max="5" step="0.1" value="1"><span class="val" id="vk">1</span></div>
+    <div id="trname">Escolha um plano de corte</div>
+    <canvas id="inset" width="560" height="560"></canvas>
+    <p class="small">O traço é a curva de interseção da superfície com o plano escolhido (vista de frente).</p>
+    <h2 style="margin-top:10px">Características</h2>
+    <div id="info"></div>
+  </section>
+</main>
+<footer>Referência: P. Winterle, Vetores e Geometria Analítica, Cap. 9.</footer>
+
+<script>
+"use strict";
+// ------------------------------------------------------------------ dados
+const TYPES = {
+  esf:  { n: "Superfície esférica", rev: true, axes: false },
+  eli:  { n: "Elipsóide", rev: true, axes: false },
+  h1:   { n: "Hiperbolóide de uma folha", rev: true, axes: true },
+  h2:   { n: "Hiperbolóide de duas folhas", rev: true, axes: true },
+  pe:   { n: "Parabolóide elíptico", rev: true, axes: true },
+  ph:   { n: "Parabolóide hiperbólico", rev: false, axes: true },
+  cone: { n: "Superfície cônica", rev: true, axes: true },
+  cc:   { n: "Superfície cilíndrica circular/elíptica", rev: true, axes: true },
+  cp:   { n: "Superfície cilíndrica parabólica", rev: false, axes: true },
+  chp:  { n: "Superfície cilíndrica hiperbólica", rev: false, axes: true },
+};
+const PRESETS = [
+  ["Livre (escolha abaixo)", null],
+  ["Exemplo 1 · x² + z² = 2y", { t: "pe", ax: "y", a: Math.SQRT2, b: 1, c: Math.SQRT2 }],
+  ["Questão 01 · x²/4 + y²/16 + z²/4 = 1", { t: "eli", a: 2, b: 4, c: 2 }],
+  ["Questão 02 · x² + y² + z² = 9", { t: "esf", a: 3, b: 3, c: 3 }],
+  ["Questão 03 · y = 4x² + 4z²", { t: "pe", ax: "y", a: 0.5, b: 1, c: 0.5 }],
+  ["Questão 04 · x² + y² − z²/4 = 0", { t: "cone", ax: "z", a: 1, b: 1, c: 2 }],
+  ["Exemplo 3 · x²/8 + y²/4 + z²/16 = 1", { t: "eli", a: Math.sqrt(8), b: 2, c: 4 }],
+  ["Questão 09 · x²/4 + y²/9 + z²/16 = 1", { t: "eli", a: 2, b: 3, c: 4 }],
+  ["Questão 10 · x²/4 + y²/9 − z²/16 = 1", { t: "h1", ax: "z", a: 2, b: 3, c: 4 }],
+  ["Questão 11 · x² − y²/4 + z² = 1", { t: "h1", ax: "y", a: 1, b: 2, c: 1 }],
+  ["Questão 12 · −x² − y² + z²/4 = 1", { t: "h2", ax: "z", a: 1, b: 1, c: 2 }],
+  ["Exemplo 4 · y = 4x² + z²", { t: "pe", ax: "y", a: 0.5, b: 1, c: 1 }],
+  ["Questão 13 · z = −x² − 4y²/9", { t: "pe", ax: "z", a: 1, b: 1.5, c: 1, neg: true }],
+  ["Questão 14 · x = y² + 4z²", { t: "pe", ax: "x", a: 1, b: 1, c: 0.5 }],
+  ["Questão 15 · z = y² − x²", { t: "ph", ax: "z", a: 1, b: 1, c: 1 }],
+  ["Questão 16 · z = x² + y²", { t: "pe", ax: "z", a: 1, b: 1, c: 1 }],
+  ["Exemplo 5 · z² = 4x² + 4y²", { t: "cone", ax: "z", a: 0.5, b: 0.5, c: 1 }],
+  ["Questão 17 · y² = 9x² + 9z²/4", { t: "cone", ax: "y", a: 1 / 3, b: 1, c: 2 / 3 }],
+  ["Questão 18 · x² + y² = 9", { t: "cc", ax: "z", a: 3, b: 3, c: 1 }],
+  ["Questão 19 · z = −x²", { t: "cp", ax: "y", a: 1, b: 1, c: 1, neg: true }],
+  ["Questão 20 · y²/9 − x²/4 = 1", { t: "chp", ax: "z", a: 2, b: 3, c: 1, swap: true }],
+];
+const L = 5;                       // meia-aresta da caixa de visualização
+const S = { t: "eli", ax: "z", a: 2, b: 3, c: 4, neg: false, swap: false, rot: 360, cut: "none", k: 1,
+            yaw: -0.62, pitch: 0.38, zoom: 1, tr: true, wire: true, box: false, op: 0.75 };
+
+// ------------------------------------------------------------------ geometria
+// referencial do eixo: (u, v, w) -> (x, y, z)
+const AXV = { z: ["x", "y", "z"], y: ["x", "z", "y"], x: ["y", "z", "x"] };
+function toWorld(ax, u, v, w) {
+  if (ax === "z") return [u, v, w];
+  if (ax === "y") return [u, w, v];
+  return [w, u, v];
+}
+function semi(ax) {                // semieixos associados a u, v, w
+  const s = { x: S.a, y: S.b, z: S.c };
+  const [U, V, W] = AXV[ax];
+  return [s[U], s[V], s[W]];
+}
+const asinh = Math.asinh, acosh = Math.acosh;
+
+// cada superfície: lista de folhas, cada folha = função (i/n, j/m) -> ponto; com intervalos de parâmetros
+function sheets() {
+  const t = S.t, ax = TYPES[t].axes ? S.ax : "z";
+  const [su, sv, sw] = semi(ax);
+  const TH = S.rot * Math.PI / 180;
+  const sg = S.neg ? -1 : 1;
+  const W = (u, v, w) => toWorld(ax, u, v, w);
+  const out = [];
+  const rev = (fr, fw, t0, t1) => ({ f: (p, q) => { const tt = t0 + (t1 - t0) * p, th = TH * q;
+      return W(su * fr(tt) * Math.cos(th), sv * fr(tt) * Math.sin(th), fw(tt)); }, n: 34, m: Math.max(6, Math.round(48 * S.rot / 360)) });
+  if (t === "esf" || t === "eli") {
+    const A = t === "esf" ? [S.a, S.a, S.a] : [S.a, S.b, S.c];
+    out.push({ f: (p, q) => { const ph = Math.PI * p, th = TH * q;
+        return [A[0] * Math.sin(ph) * Math.cos(th), A[1] * Math.sin(ph) * Math.sin(th), A[2] * Math.cos(ph)]; }, n: 30, m: Math.max(6, Math.round(48 * S.rot / 360)) });
+  } else if (t === "h1") {
+    const U = asinh(L * 1.05 / sw);
+    out.push(rev(Math.cosh, x => sw * Math.sinh(x), -U, U));
+  } else if (t === "h2") {
+    const r = L * 1.05 / sw;
+    const U = r > 1 ? acosh(r) : 0.5;
+    out.push(rev(Math.sinh, x => sw * Math.cosh(x), 0, U));
+    out.push(rev(Math.sinh, x => -sw * Math.cosh(x), 0, U));
+  } else if (t === "pe") {
+    const R = Math.sqrt(L * 1.05);
+    out.push(rev(x => x, x => sg * x * x, 0, R));
+  } else if (t === "cone") {
+    const T = L * 1.05 / sw;
+    out.push(rev(x => x, x => sw * x, -T, T));
+  } else if (t === "cc") {
+    out.push(rev(() => 1, x => x, -L, L));
+  } else if (t === "ph") {
+    const RU = Math.min(L, su * Math.sqrt(L)), RV = Math.min(L, sv * Math.sqrt(L));
+    out.push({ f: (p, q) => { const u = -RU + 2 * RU * p, v = -RV + 2 * RV * q;
+        return W(u, v, v * v / (sv * sv) - u * u / (su * su)); }, n: 40, m: 40 });
+  } else if (t === "cp") {
+    const RU = Math.min(L, su * Math.sqrt(L));
+    out.push({ f: (p, q) => { const u = -RU + 2 * RU * p, w = -L + 2 * L * q;
+        return W(u, sg * u * u / (su * su), w); }, n: 40, m: 10 });
+  } else if (t === "chp") {
+    const U = asinh(L * 1.05 / (S.swap ? su : sv));
+    for (const s of [1, -1]) out.push({ f: (p, q) => { const uu = -U + 2 * U * p, w = -L + 2 * L * q;
+        return S.swap ? W(su * Math.sinh(uu), s * sv * Math.cosh(uu), w) : W(s * su * Math.cosh(uu), sv * Math.sinh(uu), w); }, n: 36, m: 10 });
+  }
+  return out;
+}
+// função implícita F(x,y,z) (F = 0 na superfície)
+function implicitF() {
+  const t = S.t, ax = TYPES[t].axes ? S.ax : "z";
+  const [su, sv, sw] = semi(ax);
+  const sg = S.neg ? -1 : 1;
+  const C = (x, y, z) => { const P = { x, y, z }; const [U, V, W] = AXV[ax]; return [P[U], P[V], P[W]]; };
+  return (x, y, z) => {
+    if (t === "esf") return x * x + y * y + z * z - S.a * S.a;
+    if (t === "eli") return x * x / (S.a * S.a) + y * y / (S.b * S.b) + z * z / (S.c * S.c) - 1;
+    const [u, v, w] = C(x, y, z);
+    const U2 = u * u / (su * su), V2 = v * v / (sv * sv), W2 = w * w / (sw * sw);
+    switch (t) {
+      case "h1": return U2 + V2 - W2 - 1;
+      case "h2": return -U2 - V2 + W2 - 1;
+      case "pe": return sg * w - U2 - V2;
+      case "ph": return w - (V2 - U2);
+      case "cone": return W2 - U2 - V2;
+      case "cc": return U2 + V2 - 1;
+      case "cp": return sg * v - U2;
+      case "chp": return S.swap ? V2 - U2 - 1 : U2 - V2 - 1;
+    }
+    return 1;
+  };
+}
+
+// ------------------------------------------------------------------ equação e informações
+const sup = n => n === 2 ? "²" : "";
+function frac(num, den) { return `<span class="fr"><span>${num}</span><span>${den}</span></span>`; }
+function fmt(x) {
+  const r = Math.round(x * 1000) / 1000;
+  const fr = [[1/4,"1/4"],[1/9,"1/9"],[4/9,"4/9"],[1/2,"1/2"],[9/4,"9/4"],[1/16,"1/16"]];
+  for (const [v, s] of fr) if (Math.abs(r - v) < 1e-3) return s;
+  return String(r).replace(".", ",");
+}
+function sq(v, s) {               // v²/s² como fração (ou só v² se s = 1)
+  const d = s * s;
+  return Math.abs(d - 1) < 1e-9 ? `<i class="v">${v}</i>²` : frac(`<i class="v">${v}</i>²`, fmt(d));
+}
+function equation() {
+  const t = S.t, ax = TYPES[t].axes ? S.ax : "z";
+  const [U, V, W] = AXV[ax];
+  const [su, sv, sw] = semi(ax);
+  const order = ["x", "y", "z"];
+  const s = { x: S.a, y: S.b, z: S.c };
+  const signs = {};
+  if (t === "esf") return `<i class="v">x</i>² + <i class="v">y</i>² + <i class="v">z</i>² = ${fmt(S.a * S.a)}`;
+  const quad = (sgn) => order.filter(k => k in sgn).map((k, i) => {
+      const term = sq(k, s[k]);
+      return (sgn[k] < 0 ? (i ? " − " : "−") : (i ? " + " : "")) + term; }).join("");
+  if (t === "eli") return quad({ x: 1, y: 1, z: 1 }) + " = 1";
+  if (t === "h1") { signs[U] = 1; signs[V] = 1; signs[W] = -1; return quad(signs) + " = 1"; }
+  if (t === "h2") { signs[U] = -1; signs[V] = -1; signs[W] = 1; return quad(signs) + " = 1"; }
+  if (t === "pe") return `<i class="v">${W}</i> = ` + (S.neg ? "−" : "") + sq(U, su) + (S.neg ? " − " : " + ") + sq(V, sv);
+  if (t === "ph") return `<i class="v">${W}</i> = ` + sq(V, sv) + " − " + sq(U, su);
+  if (t === "cone") return sq(W, sw) + " = " + sq(U, su) + " + " + sq(V, sv);
+  if (t === "cc") return sq(U, su) + " + " + sq(V, sv) + " = 1";
+  if (t === "cp") return `<i class="v">${V}</i> = ` + (S.neg ? "−" : "") + sq(U, su);
+  if (t === "chp") return S.swap ? sq(V, sv) + " − " + sq(U, su) + " = 1" : sq(U, su) + " − " + sq(V, sv) + " = 1";
+}
+function info() {
+  const t = S.t, ax = TYPES[t].axes ? S.ax : "z";
+  const [U, V, W] = AXV[ax];
+  const E = "O" + W;
+  const D = {
+    esf: `Todos os pontos estão à distância <b>r = ${fmt(S.a)}</b> do centro. Todo traço não vazio é uma circunferência.`,
+    eli: `Semieixos <b>a = ${fmt(S.a)}</b>, <b>b = ${fmt(S.b)}</b>, <b>c = ${fmt(S.c)}</b>. Os traços nos planos coordenados são elipses; em planos paralelos: elipses, um ponto ou vazio.`,
+    h1: `Um sinal negativo (variável <b>${W}</b>): estende-se ao longo de <b>${E}</b>. Traços em ${W} = k: elipses que crescem com |k|; nos outros planos: hipérboles.`,
+    h2: `Dois sinais negativos: estende-se ao longo de <b>${E}</b> (variável positiva). Não há pontos para |${W}| &lt; ${fmt(semi(ax)[2])}.`,
+    pe: `Uma variável do 1º grau (<b>${W}</b>) e duas ao quadrado com o mesmo sinal. Traços em ${W} = k: elipses (ou vazio); nos outros planos: parábolas.`,
+    ph: `Termos quadráticos com sinais opostos: forma de <b>sela</b>. Traço em ${W} = 0: duas retas; em ${W} = k ≠ 0: hipérboles; nos outros planos: parábolas.`,
+    cone: `Vértice na origem e eixo <b>${E}</b>. Traço em ${W} = 0: o vértice; em ${W} = k: elipses; em planos que contêm o eixo: duas retas.`,
+    cc: `A variável <b>${W}</b> não aparece: superfície cilíndrica ao longo de <b>${E}</b>. A diretriz é uma ${Math.abs(S.a - S.b) < 1e-9 && U !== "z" && V !== "z" ? "circunferência" : "elipse"}.`,
+    cp: `A variável <b>${W}</b> não aparece: superfície cilíndrica ao longo de <b>${E}</b>, com diretriz parabólica.`,
+    chp: `A variável <b>${W}</b> não aparece: superfície cilíndrica ao longo de <b>${E}</b>, com diretriz hiperbólica.`,
+  };
+  return D[t];
+}
+
+// ------------------------------------------------------------------ projeção
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+let Wd = 0, Ht = 0, DPR = 1;
+function resize() {
+  const r = cv.parentElement.getBoundingClientRect();
+  DPR = window.devicePixelRatio || 1;
+  Wd = r.width; Ht = Math.max(520, r.height);
+  cv.width = Wd * DPR; cv.height = Ht * DPR;
+  cv.style.height = Ht + "px";
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  draw();
+}
+function view(p) {               // rotação: yaw em torno de z, pitch em torno do eixo horizontal
+  const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), cp = Math.cos(S.pitch), sp = Math.sin(S.pitch);
+  const x1 = p[0] * cy - p[1] * sy, y1 = p[0] * sy + p[1] * cy;      // giro horizontal
+  // tela: X para a direita, Y para cima, D profundidade (para o observador)
+  const X = y1, D0 = x1;
+  const Y = p[2] * cp - D0 * sp, D = p[2] * sp + D0 * cp;
+  return [X, Y, D];
+}
+function scr(v) {
+  const s = Math.min(Wd, Ht) / (2.6 * L) * S.zoom;
+  return [Wd / 2 + v[0] * s, Ht / 2 - v[1] * s];
+}
+const LIGHT = (() => { const l = [0.35, 0.55, 0.76]; const n = Math.hypot(...l); return l.map(x => x / n); })();
+
+function inBox(p) { return Math.abs(p[0]) <= L * 1.02 && Math.abs(p[1]) <= L * 1.02 && Math.abs(p[2]) <= L * 1.02; }
+
+function buildFaces() {
+  const faces = [];
+  for (const sh of sheets()) {
+    const P = [];
+    for (let i = 0; i <= sh.n; i++) { P.push([]); for (let j = 0; j <= sh.m; j++) P[i].push(sh.f(i / sh.n, j / sh.m)); }
+    for (let i = 0; i < sh.n; i++) for (let j = 0; j < sh.m; j++) {
+      const q = [P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]];
+      if (!q.every(inBox)) continue;
+      q.thin = sh.thin;
+      faces.push(q);
+    }
+  }
+  return faces;
+}
+
+// ------------------------------------------------------------------ curvas de traço (marching squares num plano)
+function traceSegments(plane, k, F, N = 90) {
+  const segs = [];
+  const g = (a, b) => plane === "x" ? [k, a, b] : plane === "y" ? [a, k, b] : [a, b, k];
+  const h = 2 * L / N, val = [];
+  for (let i = 0; i <= N; i++) { val.push([]); for (let j = 0; j <= N; j++) val[i].push(F(...g(-L + i * h, -L + j * h))); }
+  const lerp = (a, b, fa, fb) => a + (b - a) * (fa / (fa - fb));
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const a0 = -L + i * h, b0 = -L + j * h;
+    const f = [val[i][j], val[i + 1][j], val[i + 1][j + 1], val[i][j + 1]];
+    const c = [[a0, b0], [a0 + h, b0], [a0 + h, b0 + h], [a0, b0 + h]];
+    const pts = [];
+    for (let e = 0; e < 4; e++) {
+      const e2 = (e + 1) % 4;
+      if ((f[e] > 0) !== (f[e2] > 0)) {
+        const tt = f[e] / (f[e] - f[e2]);
+        pts.push([c[e][0] + (c[e2][0] - c[e][0]) * tt, c[e][1] + (c[e2][1] - c[e][1]) * tt]);
+      }
+    }
+    if (pts.length === 2) segs.push(pts);
+    else if (pts.length === 4) { segs.push([pts[0], pts[1]]); segs.push([pts[2], pts[3]]); }
+  }
+  return { segs, g };
+}
+
+// ------------------------------------------------------------------ desenho principal
+let FACES = [];
+function rebuild() { FACES = buildFaces(); draw(); }
+
+function line3(a, b, color, w, dash) {
+  const A = scr(view(a)), B = scr(view(b));
+  ctx.strokeStyle = color; ctx.lineWidth = w; ctx.setLineDash(dash || []);
+  ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); ctx.setLineDash([]);
+}
+function text3(p, s, color, size) {
+  const A = scr(view(p));
+  ctx.fillStyle = color; ctx.font = `italic ${size || 20}px Cambria, Georgia, serif`;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(s, A[0], A[1]);
+}
+function drawAxes() {
+  const ax = [[[-L, 0, 0], [L * 1.18, 0, 0], "x"], [[0, -L, 0], [0, L * 1.18, 0], "y"], [[0, 0, -L], [0, 0, L * 1.18], "z"]];
+  for (const [a, b, n] of ax) {
+    line3(a, b, "#6B7280", 1.6);
+    const tip = scr(view(b)), pre = scr(view(b.map(v => v * 0.93)));
+    const ang = Math.atan2(tip[1] - pre[1], tip[0] - pre[0]);
+    ctx.fillStyle = "#6B7280"; ctx.beginPath();
+    ctx.moveTo(tip[0], tip[1]);
+    ctx.lineTo(tip[0] - 12 * Math.cos(ang - 0.35), tip[1] - 12 * Math.sin(ang - 0.35));
+    ctx.lineTo(tip[0] - 12 * Math.cos(ang + 0.35), tip[1] - 12 * Math.sin(ang + 0.35)); ctx.fill();
+    text3(b.map(v => v * 1.08), n, "#6B7280", 22);
+  }
+}
+function drawBox() {
+  const c = [-L, L];
+  for (const a of c) for (const b of c) {
+    line3([a, b, -L], [a, b, L], "#D5DCEA", 1); line3([a, -L, b], [a, L, b], "#D5DCEA", 1); line3([-L, a, b], [L, a, b], "#D5DCEA", 1);
+  }
+}
+function drawCurve3(segs, g, color, w) {
+  ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = "round";
+  ctx.beginPath();
+  for (const [p, q] of segs) {
+    const A = scr(view(g(...p))), B = scr(view(g(...q)));
+    ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]);
+  }
+  ctx.stroke();
+}
+function drawPlane(plane, k) {
+  const g = (a, b) => plane === "x" ? [k, a, b] : plane === "y" ? [a, k, b] : [a, b, k];
+  const P = [g(-L, -L), g(L, -L), g(L, L), g(-L, L)].map(p => scr(view(p)));
+  ctx.fillStyle = "rgba(230,81,0,0.10)"; ctx.strokeStyle = "rgba(230,81,0,0.6)"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); ctx.stroke();
+}
+function drawGeratriz() {
+  // curva para θ = 0 (em destaque) quando a revolução está incompleta
+  if (!TYPES[S.t].rev || S.rot >= 360) return;
+  const sh = sheets();
+  ctx.strokeStyle = "#C00000"; ctx.lineWidth = 3.4;
+  for (const s of sh) {
+    ctx.beginPath(); let started = false;
+    for (let i = 0; i <= 80; i++) {
+      const p = s.f(i / 80, 0);
+      if (!inBox(p)) { started = false; continue; }
+      const A = scr(view(p));
+      if (!started) { ctx.moveTo(A[0], A[1]); started = true; } else ctx.lineTo(A[0], A[1]);
+    }
+    ctx.stroke();
+  }
+}
+function draw() {
+  if (!Wd) return;
+  ctx.clearRect(0, 0, Wd, Ht);
+  if (S.box) drawBox();
+  drawAxes();
+  // faces ordenadas por profundidade (pintor)
+  const F = FACES.map(q => {
+    const V = q.map(view);
+    const d = (V[0][2] + V[1][2] + V[2][2] + V[3][2]) / 4;
+    const a = [q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]];
+    const b = [q[3][0] - q[0][0], q[3][1] - q[0][1], q[3][2] - q[0][2]];
+    let n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const nl = Math.hypot(...n) || 1; n = n.map(x => x / nl);
+    const nv = view(n);
+    const lam = Math.abs(nv[0] * LIGHT[0] + nv[1] * LIGHT[1] + nv[2] * LIGHT[2]);
+    return { V, d, lam, thin: q.thin };
+  }).sort((u, v) => u.d - v.d);
+  const F0 = implicitF();
+  for (const f of F) {
+    const P = f.V.map(scr);
+    const l = 0.45 + 0.55 * f.lam;
+    ctx.fillStyle = `rgba(${Math.round(70 * l + 40)},${Math.round(120 * l + 40)},${Math.round(200 * l + 40)},${S.op})`;
+    ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
+    if (f.thin) { ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.6; ctx.stroke(); }
+    else if (S.wire) { ctx.strokeStyle = `rgba(31,56,100,${0.18 + 0.25 * S.op})`; ctx.lineWidth = 0.6; ctx.stroke(); }
+  }
+  if (S.tr) {
+    const cols = { x: "#2E7D32", y: "#E65100", z: "#C00000" };
+    for (const pl of ["x", "y", "z"]) {
+      const { segs, g } = traceSegments(pl, 0, F0, 70);
+      drawCurve3(segs, g, cols[pl], 2.4);
+    }
+  }
+  if (S.cut !== "none") {
+    drawPlane(S.cut, S.k);
+    const { segs, g } = traceSegments(S.cut, S.k, F0, 110);
+    drawCurve3(segs, g, "#C00000", 3.6);
+  }
+  drawGeratriz();
+  drawInset();
+}
+
+// ------------------------------------------------------------------ painel do traço
+const ins = document.getElementById("inset"), ix = ins.getContext("2d");
+function drawInset() {
+  const N = ins.width;
+  ix.clearRect(0, 0, N, N);
+  const sc = N / (2 * L * 1.08);
+  const P = (a, b) => [N / 2 + a * sc, N / 2 - b * sc];
+  ix.strokeStyle = "#EEF1F7"; ix.lineWidth = 1;
+  for (let v = -L; v <= L; v++) {
+    let A = P(v, -L), B = P(v, L); ix.beginPath(); ix.moveTo(...A); ix.lineTo(...B); ix.stroke();
+    A = P(-L, v); B = P(L, v); ix.beginPath(); ix.moveTo(...A); ix.lineTo(...B); ix.stroke();
+  }
+  ix.strokeStyle = "#6B7280"; ix.lineWidth = 2;
+  ix.beginPath(); ix.moveTo(...P(-L, 0)); ix.lineTo(...P(L, 0)); ix.moveTo(...P(0, -L)); ix.lineTo(...P(0, L)); ix.stroke();
+  const names = { x: ["y", "z"], y: ["x", "z"], z: ["x", "y"] };
+  const tn = document.getElementById("trname");
+  if (S.cut === "none") { tn.textContent = "Escolha um plano de corte"; return; }
+  const [h, v] = names[S.cut];
+  ix.fillStyle = "#6B7280"; ix.font = "italic 30px Cambria, Georgia, serif";
+  ix.fillText(h, N - 34, N / 2 - 12); ix.fillText(v, N / 2 + 12, 34);
+  const { segs } = traceSegments(S.cut, S.k, implicitF(), 160);
+  ix.strokeStyle = "#C00000"; ix.lineWidth = 4; ix.lineCap = "round";
+  ix.beginPath();
+  for (const [p, q] of segs) { ix.moveTo(...P(...p)); ix.lineTo(...P(...q)); }
+  ix.stroke();
+  tn.textContent = `Traço no plano ${S.cut} = ${fmt(S.k)}` + (segs.length ? "" : ": conjunto vazio");
+}
+
+// ------------------------------------------------------------------ interface
+const $ = id => document.getElementById(id);
+function refreshUI() {
+  $("type").value = S.t;
+  const hasAx = TYPES[S.t].axes;
+  document.querySelectorAll("#axisSeg button").forEach(b => { b.classList.toggle("on", b.dataset.ax === S.ax && hasAx); b.disabled = !hasAx; });
+  document.querySelectorAll("#cutSeg button").forEach(b => b.classList.toggle("on", b.dataset.c === S.cut));
+  for (const k of ["a", "b", "c"]) { $("p" + k).value = S[k]; $("v" + k).textContent = fmt(S[k]); }
+  $("pb").disabled = $("pc").disabled = S.t === "esf";
+  $("rot").value = S.rot; $("vrot").textContent = S.rot + "°";
+  $("rot").disabled = !TYPES[S.t].rev; $("anim").disabled = !TYPES[S.t].rev;
+  $("revnote").textContent = TYPES[S.t].rev ? "" : "não é de revolução";
+  $("vk").textContent = fmt(S.k);
+  $("eq").innerHTML = equation();
+  $("name").textContent = TYPES[S.t].n;
+  $("info").innerHTML = info();
+}
+function update() { refreshUI(); rebuild(); }
+
+(function init() {
+  const ps = $("preset");
+  PRESETS.forEach(([n], i) => { const o = document.createElement("option"); o.value = i; o.textContent = n; ps.appendChild(o); });
+  const ts = $("type");
+  for (const [k, v] of Object.entries(TYPES)) { const o = document.createElement("option"); o.value = k; o.textContent = v.n; ts.appendChild(o); }
+  ps.onchange = () => {
+    const p = PRESETS[+ps.value][1]; if (!p) return;
+    Object.assign(S, { neg: false, swap: false, ax: "z" }, { t: p.t, ax: p.ax || "z", a: p.a, b: p.b, c: p.c, neg: !!p.neg, swap: !!p.swap, rot: 360 });
+    update();
+  };
+  ts.onchange = () => { S.t = ts.value; S.neg = false; S.swap = false; ps.value = 0; if (S.t === "esf") S.b = S.c = S.a; update(); };
+  document.querySelectorAll("#axisSeg button").forEach(b => b.onclick = () => { S.ax = b.dataset.ax; ps.value = 0; update(); });
+  document.querySelectorAll("#cutSeg button").forEach(b => b.onclick = () => { S.cut = b.dataset.c; refreshUI(); draw(); });
+  for (const k of ["a", "b", "c"]) $("p" + k).oninput = e => { S[k] = +e.target.value; if (S.t === "esf") S.b = S.c = S.a; ps.value = 0; update(); };
+  $("rot").oninput = e => { S.rot = +e.target.value; update(); };
+  $("pk").oninput = e => { S.k = +e.target.value; refreshUI(); draw(); };
+  $("ctr").onchange = e => { S.tr = e.target.checked; draw(); };
+  $("cwire").onchange = e => { S.wire = e.target.checked; draw(); };
+  $("cbox").onchange = e => { S.box = e.target.checked; draw(); };
+  $("op").oninput = e => { S.op = +e.target.value; draw(); };
+  $("reset").onclick = () => { S.yaw = -0.62; S.pitch = 0.38; S.zoom = 1; draw(); };
+  let timer = null;
+  $("anim").onclick = () => {
+    if (timer) { clearInterval(timer); timer = null; $("anim").textContent = "▶ Girar a geratriz"; return; }
+    S.rot = 10; $("anim").textContent = "■ Parar";
+    timer = setInterval(() => { S.rot = Math.min(360, S.rot + 5); update();
+      if (S.rot >= 360) { clearInterval(timer); timer = null; $("anim").textContent = "▶ Girar a geratriz"; } }, 50);
+  };
+  // arrastar para girar
+  let drag = null;
+  cv.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY, S.yaw, S.pitch]; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", e => { if (!drag) return;
+    S.yaw = drag[2] + (e.clientX - drag[0]) * 0.01;
+    S.pitch = Math.max(-1.45, Math.min(1.45, drag[3] + (e.clientY - drag[1]) * 0.01)); draw(); });
+  cv.addEventListener("pointerup", () => drag = null);
+  cv.addEventListener("wheel", e => { e.preventDefault(); S.zoom = Math.max(0.4, Math.min(3, S.zoom * (e.deltaY < 0 ? 1.08 : 0.93))); draw(); }, { passive: false });
+  window.addEventListener("resize", resize);
+  ps.value = 7; ps.onchange();
+  refreshUI(); rebuild();
+  resize();
+})();
+</script>
+</body>
+</html>
